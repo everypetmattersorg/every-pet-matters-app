@@ -1,0 +1,52 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "pet-gallery",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/erinmaxson/Downloads/desktop-pet/app",
+        "run",
+        "dev"
+      ],
+      "port": 1420
+    },
+    {
+      "name": "extension-test",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/erinmaxson/Downloads/desktop-pet/extension",
+        "run",
+        "serve-test"
+      ],
+      "port": 1430
+    },
+    {
+      "name": "store-shots",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--prefix",
+        "/Users/erinmaxson/Downloads/desktop-pet/extension",
+        "vite",
+        "/Users/erinmaxson/Downloads/desktop-pet/extension",
+        "-c",
+        "/Users/erinmaxson/Downloads/desktop-pet/extension/vite.pages.config.ts",
+        "--port",
+        "1431",
+        "--strictPort"
+      ],
+      "port": 1431
+    }
+  ]
+}

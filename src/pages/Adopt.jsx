@@ -75,7 +75,13 @@ export default function Adopt() {
 
   // Build name → shelter info lookup (location + contact) from all shelter sources
   const shelterLocMap = useMemo(() => {
+    // Build id → details lookup first
+    const detailsById = {};
+    for (const s of shelterDetails) {
+      if (s.id) detailsById[s.id] = s;
+    }
     const map = {};
+    // Index shelter_details by name (direct AdoptablePet entries)
     for (const s of shelterDetails) {
       if (!s.shelter_name) continue;
       map[s.shelter_name.toLowerCase()] = {
@@ -84,14 +90,21 @@ export default function Adopt() {
         name: s.shelter_name,
       };
     }
+    // Index shelter_connections by shelter_name, joining city/state via shelter_details_id
     for (const c of shelterConnections) {
       const key = (c.shelter_name || '').toLowerCase();
-      if (key && !map[key]) {
-        map[key] = {
-          city: c.city || '', state: c.state || '',
-          email: c.email || '', phone: c.phone || '', website: c.website || '',
-          name: c.shelter_name,
-        };
+      if (!key) continue;
+      const linked = c.shelter_details_id ? detailsById[c.shelter_details_id] : null;
+      const city = linked?.city || c.city || '';
+      const state = linked?.state || c.state || '';
+      const email = linked?.email || c.contact_email || '';
+      const phone = linked?.phone || c.contact_phone || '';
+      const website = linked?.website || c.website || '';
+      if (!map[key]) {
+        map[key] = { city, state, email, phone, website, name: c.shelter_name };
+      } else if (!map[key].city && city) {
+        // Backfill missing city/state if shelter_details entry lacked it
+        map[key] = { ...map[key], city, state };
       }
     }
     return map;

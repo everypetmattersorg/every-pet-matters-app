@@ -100,7 +100,9 @@ export default async function handler(req, res) {
     if (!orgId) return res.status(400).json({ error: 'organization_id (Petfinder org ID) is required' });
 
     // Get shelter location fallback from shelter_details
-    const detailsRows = await supabaseGet('shelter_details', { shelter_name: `eq.${shelter_name}` });
+    const detailsRows = conn.shelter_details_id
+      ? await supabaseGet('shelter_details', { id: `eq.${conn.shelter_details_id}` })
+      : await supabaseGet('shelter_details', { shelter_name: `ilike.${shelter_name}` });
     const details = detailsRows?.[0];
     const fallbackCity = details?.city || '';
     const fallbackState = details?.state || '';

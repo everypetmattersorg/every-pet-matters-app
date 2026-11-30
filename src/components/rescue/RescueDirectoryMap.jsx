@@ -1,20 +1,17 @@
-import { useState, useEffect, useMemo } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import { Link } from "react-router-dom";
-import { createPageUrl } from "@/utils";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import { geocodeCityState } from "@/lib/geocode";
-
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { loadGoogleMaps } from '@/lib/googleMaps';
+import { geocodeCityState } from '@/lib/geocode';
 
 export default function RescueDirectoryMap({ rescues }) {
+  const mapRef = useRef(null);
   const [geocoded, setGeocoded] = useState({});
+  const [mapsReady, setMapsReady] = useState(false);
+
+  useEffect(() => {
+    loadGoogleMaps().then(() => setMapsReady(true));
+  }, []);
 
   useEffect(() => {
     const needsGeocode = rescues.filter(r => !(r.latitude && r.longitude) && r.address);
@@ -23,9 +20,7 @@ export default function RescueDirectoryMap({ rescues }) {
         const coords = await geocodeCityState(r.address, '');
         return [r.id, coords];
       })
-    ).then(entries => {
-      setGeocoded(Object.fromEntries(entries.filter(([, v]) => v)));
-    });
+    ).then(entries => setGeocoded(Object.fromEntries(entries.filter(([, v]) => v))));
   }, [rescues]);
 
   const withCoords = useMemo(() =>
@@ -36,9 +31,50 @@ export default function RescueDirectoryMap({ rescues }) {
     })).filter(r => r._lat && r._lng),
   [rescues, geocoded]);
 
-  const center = withCoords.length > 0
-    ? [withCoords[0]._lat, withCoords[0]._lng]
-    : [39.5, -98.35];
+  useEffect(() => {
+    if (!mapsReady || !mapRef.current || withCoords.length === 0) return;
+    const google = window.google;
+
+    const center = { lat: withCoords[0]._lat, lng: withCoords[0]._lng };
+    const map = new google.maps.Map(mapRef.current, {
+      center,
+      zoom: 5,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+    });
+
+    const bounds = new google.maps.LatLngBounds();
+    withCoords.forEach(rescue => {
+      const marker = new google.maps.Marker({
+        position: { lat: rescue._lat, lng: rescue._lng },
+        map,
+        title: rescue.name,
+      });
+
+      const logoHtml = rescue.logo_url
+        ? `<img src="${rescue.logo_url}" alt="${rescue.name}" style="width:100%;height:80px;object-fit:cover;border-radius:4px;margin-bottom:8px"/>`
+        : '';
+
+      const iw = new google.maps.InfoWindow({
+        content: `
+          <div style="min-width:160px;font-family:sans-serif;padding:4px">
+            ${logoHtml}
+            <strong style="font-size:13px;color:#1e293b">${rescue.name}</strong>
+            ${rescue.address ? `<div style="font-size:11px;color:#64748b;margin:2px 0">${rescue.address}</div>` : ''}
+            <a href="${createPageUrl('RescueProfile')}?email=${rescue.email}"
+               style="font-size:12px;color:#2563eb;font-weight:600">
+              View Profile →
+            </a>
+          </div>`,
+      });
+
+      marker.addListener('click', () => iw.open(map, marker));
+      bounds.extend({ lat: rescue._lat, lng: rescue._lng });
+    });
+
+    if (withCoords.length > 1) map.fitBounds(bounds, 40);
+  }, [mapsReady, withCoords]);
 
   if (withCoords.length === 0) {
     return (
@@ -50,33 +86,5 @@ export default function RescueDirectoryMap({ rescues }) {
     );
   }
 
-  return (
-    <div className="rounded-xl overflow-hidden border border-slate-200 shadow-sm" style={{ height: "560px" }}>
-      <MapContainer center={center} zoom={5} style={{ height: "100%", width: "100%" }}>
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        />
-        {withCoords.map((rescue) => (
-          <Marker key={rescue.id} position={[rescue._lat, rescue._lng]}>
-            <Popup>
-              <div className="p-1 min-w-[160px]">
-                {rescue.logo_url && (
-                  <img src={rescue.logo_url} alt={rescue.name} className="w-full h-20 object-cover rounded mb-2" />
-                )}
-                <p className="font-bold text-slate-900 text-sm">{rescue.name}</p>
-                <p className="text-xs text-slate-500 mb-2">{rescue.address}</p>
-                <Link
-                  to={`${createPageUrl("RescueProfile")}?email=${rescue.email}`}
-                  className="text-xs text-blue-600 font-semibold hover:underline"
-                >
-                  View Profile →
-                </Link>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
-      </MapContainer>
-    </div>
-  );
+  return <div ref={mapRef} className="rounded-xl overflow-hidden border border-slate-200 shadow-sm" style={{ height: 560 }} />;
 }

@@ -1,24 +1,64 @@
-import React, { useState } from 'react';
-import { MapContainer, TileLayer, Marker, Circle, useMapEvents } from 'react-leaflet';
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Navigation } from 'lucide-react';
-import L from 'leaflet';
-
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
-
-function ClickHandler({ onMapClick }) {
-  useMapEvents({ click: (e) => onMapClick(e.latlng) });
-  return null;
-}
+import { loadGoogleMaps } from '@/lib/googleMaps';
 
 export default function AlertMapPicker({ lat, lng, radiusMiles, onLocationChange }) {
+  const mapRef = useRef(null);
+  const mapObjRef = useRef(null);
+  const markerRef = useRef(null);
+  const circleRef = useRef(null);
   const [locating, setLocating] = useState(false);
-  const center = lat && lng ? [lat, lng] : [39.8283, -98.5795];
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+    loadGoogleMaps().then((google) => {
+      const center = lat && lng ? { lat, lng } : { lat: 39.8283, lng: -98.5795 };
+      const map = new google.maps.Map(mapRef.current, {
+        center,
+        zoom: lat && lng ? 9 : 4,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+      });
+      mapObjRef.current = map;
+
+      map.addListener('click', (e) => {
+        onLocationChange(e.latLng.lat(), e.latLng.lng());
+      });
+
+      if (lat && lng) placeMarker(google, map, lat, lng, radiusMiles);
+    });
+  }, []);
+
+  const placeMarker = (google, map, latitude, longitude, miles) => {
+    markerRef.current?.setMap(null);
+    circleRef.current?.setMap(null);
+
+    markerRef.current = new google.maps.Marker({
+      position: { lat: latitude, lng: longitude },
+      map,
+    });
+    circleRef.current = new google.maps.Circle({
+      center: { lat: latitude, lng: longitude },
+      radius: miles * 1609.34,
+      map,
+      strokeColor: '#8b5cf6',
+      strokeOpacity: 0.8,
+      strokeWeight: 2,
+      fillColor: '#8b5cf6',
+      fillOpacity: 0.08,
+    });
+  };
+
+  useEffect(() => {
+    const google = window.google;
+    if (!google || !mapObjRef.current) return;
+    if (lat && lng) {
+      placeMarker(google, mapObjRef.current, lat, lng, radiusMiles);
+      mapObjRef.current.panTo({ lat, lng });
+    }
+  }, [lat, lng, radiusMiles]);
 
   const handleUseMyLocation = () => {
     setLocating(true);
@@ -35,32 +75,14 @@ export default function AlertMapPicker({ lat, lng, radiusMiles, onLocationChange
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-500">
-          {lat && lng ? `📍 Location set` : 'Click the map to set your alert location'}
+          {lat && lng ? '📍 Location set' : 'Click the map to set your alert location'}
         </p>
         <Button type="button" size="sm" variant="outline" onClick={handleUseMyLocation} disabled={locating} className="rounded-lg text-xs h-8">
           <Navigation className="w-3 h-3 mr-1" />
           {locating ? 'Locating...' : 'Use My Location'}
         </Button>
       </div>
-      <div className="rounded-xl overflow-hidden border border-slate-200" style={{ height: 260 }}>
-        <MapContainer center={center} zoom={lat && lng ? 9 : 4} style={{ width: '100%', height: '100%' }} key={`${lat}-${lng}`}>
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <ClickHandler onMapClick={(latlng) => onLocationChange(latlng.lat, latlng.lng)} />
-          {lat && lng && (
-            <>
-              <Marker position={[lat, lng]} />
-              <Circle
-                center={[lat, lng]}
-                radius={radiusMiles * 1609.34}
-                pathOptions={{ color: '#8b5cf6', fillColor: '#8b5cf6', fillOpacity: 0.08, weight: 2 }}
-              />
-            </>
-          )}
-        </MapContainer>
-      </div>
+      <div ref={mapRef} className="rounded-xl overflow-hidden border border-slate-200" style={{ height: 260 }} />
     </div>
   );
 }

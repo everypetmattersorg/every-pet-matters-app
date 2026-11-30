@@ -1,50 +1,61 @@
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
-import L from "leaflet";
-
-// Fix default marker icons for Leaflet in Vite
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
+import { useEffect, useRef } from 'react';
+import { loadGoogleMaps } from '@/lib/googleMaps';
 
 export default function OrgMapView({ orgs }) {
-  const withCoords = orgs.filter(o => o.latitude && o.longitude);
-  const center = withCoords.length > 0
-    ? [withCoords[0].latitude, withCoords[0].longitude]
-    : [39.5, -98.35];
-  const zoom = withCoords.length > 0 ? 10 : 4;
+  const mapRef = useRef(null);
+
+  useEffect(() => {
+    const withCoords = orgs.filter(o => o.latitude && o.longitude);
+    if (!mapRef.current) return;
+
+    loadGoogleMaps().then((google) => {
+      const center = withCoords.length > 0
+        ? { lat: parseFloat(withCoords[0].latitude), lng: parseFloat(withCoords[0].longitude) }
+        : { lat: 39.5, lng: -98.35 };
+      const zoom = withCoords.length > 0 ? 10 : 4;
+
+      const map = new google.maps.Map(mapRef.current, {
+        center,
+        zoom,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+      });
+
+      withCoords.forEach(org => {
+        const marker = new google.maps.Marker({
+          position: { lat: parseFloat(org.latitude), lng: parseFloat(org.longitude) },
+          map,
+          title: org.org_name || org.title,
+        });
+
+        const services = (org.org_services || [])
+          .map(s => `<span style="font-size:11px;background:#f3e8ff;color:#7c3aed;padding:2px 6px;border-radius:4px">${s}</span>`)
+          .join('');
+
+        const iw = new google.maps.InfoWindow({
+          content: `
+            <div style="min-width:180px;font-family:sans-serif">
+              <strong style="font-size:14px">${org.org_name || org.title || ''}</strong>
+              ${org.org_address ? `<div style="font-size:11px;color:#666;margin-top:2px">${org.org_address}</div>` : ''}
+              ${org.org_city ? `<div style="font-size:11px;color:#666">${org.org_city}, ${org.org_state}</div>` : ''}
+              ${org.org_phone ? `<div style="font-size:11px;color:#444;margin-top:4px">📞 ${org.org_phone}</div>` : ''}
+              ${org.org_website ? `<a href="${org.org_website}" target="_blank" style="font-size:11px;color:#7c3aed;display:block;margin-top:4px">Visit website</a>` : ''}
+              ${services ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px">${services}</div>` : ''}
+            </div>`,
+        });
+        marker.addListener('click', () => iw.open(map, marker));
+      });
+
+      if (withCoords.length > 1) {
+        const bounds = new google.maps.LatLngBounds();
+        withCoords.forEach(o => bounds.extend({ lat: parseFloat(o.latitude), lng: parseFloat(o.longitude) }));
+        map.fitBounds(bounds, 40);
+      }
+    });
+  }, [orgs]);
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm" style={{ height: 400 }}>
-      <MapContainer center={center} zoom={zoom} style={{ height: "100%", width: "100%" }}>
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        {withCoords.map(org => (
-          <Marker key={org.id} position={[org.latitude, org.longitude]}>
-            <Popup>
-              <div className="min-w-[180px]">
-                <p className="font-semibold text-slate-800 mb-1">{org.org_name || org.title}</p>
-                {org.org_address && <p className="text-xs text-slate-500">{org.org_address}</p>}
-                {org.org_city && <p className="text-xs text-slate-500">{org.org_city}, {org.org_state}</p>}
-                {org.org_phone && <p className="text-xs text-slate-600 mt-1">📞 {org.org_phone}</p>}
-                {org.org_website && (
-                  <a href={org.org_website} target="_blank" rel="noopener noreferrer" className="text-xs text-violet-600 underline mt-1 block">Visit website</a>
-                )}
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {(org.org_services || []).map(s => (
-                    <span key={s} className="text-xs bg-violet-50 text-violet-700 px-1.5 py-0.5 rounded">{s}</span>
-                  ))}
-                </div>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
-      </MapContainer>
-    </div>
+    <div ref={mapRef} className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm" style={{ height: 400 }} />
   );
 }

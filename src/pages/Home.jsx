@@ -3,7 +3,104 @@ import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { base44 } from '@/api/supabaseClient';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Heart } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Heart, Calendar, MapPin, ExternalLink } from 'lucide-react';
+
+function UpcomingEvents() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['eventbrite-events'],
+    queryFn: async () => {
+      const res = await fetch('/api/eventbrite-events');
+      if (!res.ok) throw new Error('Failed to load events');
+      return res.json();
+    },
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const events = data?.events || [];
+
+  if (isLoading) {
+    return (
+      <div className="mb-20">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h2 className="text-3xl font-black" style={{ color: '#0F3D1F' }}>Upcoming Events</h2>
+            <p className="mt-2 font-medium" style={{ color: '#2B5242' }}>Events from Every Pet Matters</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[1,2,3].map(i => (
+            <div key={i} className="bg-white rounded-2xl overflow-hidden border animate-pulse" style={{ borderColor: '#DEC0AA' }}>
+              <div className="h-40 bg-slate-100" />
+              <div className="p-5 space-y-3">
+                <div className="h-4 bg-slate-100 rounded w-3/4" />
+                <div className="h-3 bg-slate-100 rounded w-1/2" />
+                <div className="h-3 bg-slate-100 rounded w-2/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error || events.length === 0) return null;
+
+  return (
+    <div className="mb-20">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h2 className="text-3xl font-black" style={{ color: '#0F3D1F' }}>Upcoming Events</h2>
+          <p className="mt-2 font-medium" style={{ color: '#2B5242' }}>Events from Every Pet Matters</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {events.slice(0, 6).map(event => {
+          const date = event.start ? new Date(event.start) : null;
+          const dateStr = date ? date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : null;
+          const timeStr = date ? date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null;
+          return (
+            <a key={event.id} href={event.url} target="_blank" rel="noopener noreferrer"
+              className="group bg-white rounded-2xl overflow-hidden border shadow-md hover:shadow-xl transition flex flex-col"
+              style={{ borderColor: '#DEC0AA' }}>
+              {event.image ? (
+                <div className="h-40 overflow-hidden">
+                  <img src={event.image} alt={event.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                </div>
+              ) : (
+                <div className="h-40 flex items-center justify-center text-5xl" style={{ background: '#EBF3EE' }}>🐾</div>
+              )}
+              <div className="p-5 flex flex-col flex-1">
+                <h3 className="font-black text-base leading-tight mb-2 line-clamp-2 group-hover:underline" style={{ color: '#0F3D1F' }}>{event.name}</h3>
+                {dateStr && (
+                  <div className="flex items-center gap-1.5 text-sm mb-1" style={{ color: '#D3713C' }}>
+                    <Calendar className="w-3.5 h-3.5 shrink-0" />
+                    <span>{dateStr}{timeStr ? ` · ${timeStr}` : ''}</span>
+                  </div>
+                )}
+                {event.venue?.address && (
+                  <div className="flex items-start gap-1.5 text-sm" style={{ color: '#2B5242' }}>
+                    <MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                    <span className="line-clamp-1">{event.venue.address}</span>
+                  </div>
+                )}
+                {event.is_online && !event.venue?.address && (
+                  <div className="flex items-center gap-1.5 text-sm" style={{ color: '#2B5242' }}>
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span>Online Event</span>
+                  </div>
+                )}
+                <div className="mt-auto pt-3 flex items-center gap-1 text-xs font-semibold" style={{ color: '#D3713C' }}>
+                  {event.is_free ? 'Free' : 'Register'}
+                  <ExternalLink className="w-3 h-3" />
+                </div>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   const { data: lostFoundPets = [] } = useQuery({
@@ -152,6 +249,9 @@ export default function Home() {
             </Link>
           </div>
         </div>
+
+        {/* Upcoming Events Section */}
+        <UpcomingEvents />
 
         {/* Community Section */}
         <div className="mb-20">

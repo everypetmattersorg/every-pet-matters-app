@@ -1,0 +1,29 @@
+// Loads the Google Maps JS SDK once and returns the google object.
+// All map components should call loadGoogleMaps() before using window.google.
+
+let _loadPromise = null;
+
+export function loadGoogleMaps() {
+  if (_loadPromise) return _loadPromise;
+
+  _loadPromise = (async () => {
+    if (window.google?.maps) return window.google;
+
+    const res = await fetch('/api/maps-config');
+    if (!res.ok) throw new Error('Could not load Maps config');
+    const { key } = await res.json();
+
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${key}&libraries=places&loading=async`;
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Failed to load Google Maps script'));
+      document.head.appendChild(script);
+    });
+
+    return window.google;
+  })();
+
+  return _loadPromise;
+}

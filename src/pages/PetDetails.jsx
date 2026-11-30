@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { base44 } from '@/api/supabaseClient';
@@ -14,17 +14,7 @@ import { format } from 'date-fns';
 import PetPillTags from '@/components/pets/PetPillTags';
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from 'sonner';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
-
-// Fix default leaflet marker icons
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
-});
+import { loadGoogleMaps } from '@/lib/googleMaps';
 
 const petTypeIcons = {
   dog: '🐕',
@@ -45,6 +35,29 @@ const statusBgColors = {
   found: 'from-emerald-500 to-emerald-600',
   reunited: 'from-violet-500 to-violet-600'
 };
+
+function PetLocationMap({ lat, lng, label, location }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!ref.current || !lat || !lng) return;
+    loadGoogleMaps().then((google) => {
+      const map = new google.maps.Map(ref.current, {
+        center: { lat: parseFloat(lat), lng: parseFloat(lng) },
+        zoom: 14,
+        scrollwheel: false,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+      });
+      const marker = new google.maps.Marker({ position: { lat: parseFloat(lat), lng: parseFloat(lng) }, map });
+      const iw = new google.maps.InfoWindow({
+        content: `<div style="font-family:sans-serif;font-size:13px">${label}${location ? `<br/><span style="color:#666">${location}</span>` : ''}</div>`,
+      });
+      marker.addListener('click', () => iw.open(map, marker));
+    });
+  }, [lat, lng]);
+  return <div ref={ref} className="h-64 w-full" />;
+}
 
 export default function PetDetails() {
   const navigate = useNavigate();
@@ -331,25 +344,7 @@ export default function PetDetails() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <div className="h-64 w-full">
-                    <MapContainer
-                      center={[pet.latitude, pet.longitude]}
-                      zoom={14}
-                      style={{ height: '100%', width: '100%' }}
-                      scrollWheelZoom={false}
-                    >
-                      <TileLayer
-                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      />
-                      <Marker position={[pet.latitude, pet.longitude]}>
-                        <Popup>
-                          {pet.status === 'lost' ? 'Last seen here' : 'Found here'}<br />
-                          {pet.location}
-                        </Popup>
-                      </Marker>
-                    </MapContainer>
-                  </div>
+                  <PetLocationMap lat={pet.latitude} lng={pet.longitude} label={pet.status === 'lost' ? 'Last seen here' : 'Found here'} location={pet.location} />
                 </CardContent>
               </Card>
             )}

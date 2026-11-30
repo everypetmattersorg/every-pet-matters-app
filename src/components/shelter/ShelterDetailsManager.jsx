@@ -12,6 +12,7 @@ import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import ImageUploadWithCrop from '@/components/pets/ImageUploadWithCrop';
 import HoursOfOperationEditor from '@/components/shelter/HoursOfOperationEditor';
+import AddressAutocomplete from '@/components/ui/AddressAutocomplete';
 
 const EMPTY = {
   shelter_name: '', org_type: 'rescue', email: '', phone: '', website: '',
@@ -136,7 +137,17 @@ export default function ShelterDetailsManager({ open, onClose, onSaved }) {
               </div>
               <div className="space-y-1.5">
                 <Label>Address</Label>
-                <Input value={form.address} onChange={e => set('address', e.target.value)} />
+                <AddressAutocomplete
+                  value={form.address}
+                  onChange={v => set('address', v)}
+                  onSelect={({ address, city, state, zip }) => {
+                    set('address', address);
+                    if (city) set('city', city);
+                    if (state) set('state', state);
+                  }}
+                  placeholder="Start typing your address…"
+                />
+                <p className="text-xs text-slate-400">City and state will fill in automatically when you select an address</p>
               </div>
               <div className="space-y-1.5">
                 <Label>City</Label>

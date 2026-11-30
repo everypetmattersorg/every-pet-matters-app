@@ -1,17 +1,34 @@
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-
-const defaultIcon = new L.Icon({
-  iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
-  shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41]
-});
+import { useEffect, useRef, useState } from 'react';
+import { loadGoogleMaps } from '@/lib/googleMaps';
 
 export default function RescueMap({ latitude, longitude, rescueName, address }) {
+  const mapRef = useRef(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    if (!latitude || !longitude || !mapRef.current) return;
+    loadGoogleMaps().then((google) => {
+      const map = new google.maps.Map(mapRef.current, {
+        center: { lat: parseFloat(latitude), lng: parseFloat(longitude) },
+        zoom: 15,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+      });
+      const marker = new google.maps.Marker({
+        position: { lat: parseFloat(latitude), lng: parseFloat(longitude) },
+        map,
+        title: rescueName,
+      });
+      if (rescueName || address) {
+        const iw = new google.maps.InfoWindow({
+          content: `<div style="font-family:sans-serif"><strong>${rescueName || ''}</strong>${address ? `<br/><span style="color:#666;font-size:12px">${address}</span>` : ''}</div>`,
+        });
+        marker.addListener('click', () => iw.open(map, marker));
+      }
+    }).catch(() => setError(true));
+  }, [latitude, longitude, rescueName, address]);
+
   if (!latitude || !longitude) {
     return (
       <div className="w-full h-80 bg-slate-100 rounded-2xl flex items-center justify-center">
@@ -20,26 +37,13 @@ export default function RescueMap({ latitude, longitude, rescueName, address }) 
     );
   }
 
-  return (
-    <div className="w-full h-80 rounded-2xl overflow-hidden border border-slate-200">
-      <MapContainer
-        center={[latitude, longitude]}
-        zoom={15}
-        style={{ height: "100%", width: "100%" }}
-      >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; OpenStreetMap contributors'
-        />
-        <Marker position={[latitude, longitude]} icon={defaultIcon}>
-          <Popup>
-            <div className="text-sm">
-              <p className="font-semibold text-slate-800">{rescueName}</p>
-              {address && <p className="text-slate-600">{address}</p>}
-            </div>
-          </Popup>
-        </Marker>
-      </MapContainer>
-    </div>
-  );
+  if (error) {
+    return (
+      <div className="w-full h-80 bg-slate-100 rounded-2xl flex items-center justify-center">
+        <p className="text-slate-500">Map unavailable</p>
+      </div>
+    );
+  }
+
+  return <div ref={mapRef} className="w-full h-80 rounded-2xl overflow-hidden border border-slate-200" />;
 }

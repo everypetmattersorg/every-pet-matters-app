@@ -47,7 +47,9 @@ export default async function handler(req, res) {
     const { api_key, shelter_name, shelterluv_adoptable_statuses } = conn;
     if (!api_key) return res.status(400).json({ error: 'No API key on connection' });
 
-    const detailsRows = await supabaseGet('shelter_details', { shelter_name: `eq.${shelter_name}` });
+    const detailsRows = conn.shelter_details_id
+      ? await supabaseGet('shelter_details', { id: `eq.${conn.shelter_details_id}` })
+      : await supabaseGet('shelter_details', { shelter_name: `ilike.${shelter_name}` });
     const details = detailsRows?.[0];
     const rescue_city = details?.city || '';
     const rescue_state = details?.state || '';
