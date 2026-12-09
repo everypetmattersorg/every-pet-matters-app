@@ -17,7 +17,7 @@ import { toast } from "sonner";
 const COMM_PLATFORMS = [
   { id: 'whatsapp',   label: 'WhatsApp',           icon: '💬', placeholder: 'Phone number or link' },
   { id: 'sms',        label: 'Text / SMS',          icon: '📱', placeholder: 'Phone number' },
-  { id: 'messenger',  label: 'Facebook Messenger',  icon: '🟦', placeholder: 'Facebook name or profile link' },
+  { id: 'messenger',  label: 'Facebook Messenger',  icon: '🟦', placeholder: 'Paste your Messenger group link (m.me/g/...)', hint: 'Open the group in Messenger → tap the group name → Share Link → copy the m.me/g/… link.' },
   { id: 'groupme',    label: 'GroupMe',             icon: '🟩', placeholder: 'Group link or username' },
   { id: 'signal',     label: 'Signal',              icon: '🔒', placeholder: 'Phone number' },
   { id: 'telegram',   label: 'Telegram',            icon: '✈️', placeholder: '@username or phone' },
@@ -151,6 +151,11 @@ function CommPrefs({ rescueEmail }) {
                   value={newHandle}
                   onChange={e => setNewHandle(e.target.value)}
                 />
+                {COMM_PLATFORMS.find(p => p.id === newPlatform)?.hint && (
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    💡 {COMM_PLATFORMS.find(p => p.id === newPlatform).hint}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Label (optional)</Label>
@@ -223,28 +228,55 @@ ${openNeeds.length ? `Needs Help With:\n${openNeeds.join('\n')}\n` : ''}${run.no
 Can you help? Reply here or contact ${run.coordinator_name || 'the coordinator'}.`;
 }
 
-function ShareModal({ run, animals, onClose }) {
+function ShareModal({ run, animals, rescueEmail, onClose }) {
   const [copied, setCopied] = useState(false);
   const message = buildShareMessage(run, animals);
   const encoded = encodeURIComponent(message);
 
-  const handlePlatform = (platformId) => {
+  const { data: commPrefs = [] } = useQuery({
+    queryKey: ['transport-comm-prefs', rescueEmail],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('transport_comm_prefs')
+        .select('*')
+        .eq('user_email', rescueEmail)
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!rescueEmail,
+  });
+
+  const messengerGroups = commPrefs.filter(p => p.platform === 'messenger');
+
+  const copyMessage = () => {
+    navigator.clipboard.writeText(message).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast.success('Message copied to clipboard!');
+    });
+  };
+
+  const handlePlatform = (platformId, handle) => {
     if (platformId === 'whatsapp') {
       window.open(`https://wa.me/?text=${encoded}`, '_blank');
     } else if (platformId === 'sms') {
       window.open(`sms:?body=${encoded}`, '_blank');
     } else if (platformId === 'messenger') {
-      window.open(`https://www.facebook.com/dialog/send?link=https://everypetmatters.org&app_id=YOUR_APP_ID&redirect_uri=https://everypetmatters.org`, '_blank');
-      toast.info('Tip: Paste the copied message into the Messenger window that opens.');
-      navigator.clipboard.writeText(message);
+      // If a saved group link is provided, open it and auto-copy the message
+      const link = handle || null;
+      copyMessage();
+      if (link) {
+        const url = link.startsWith('http') ? link : `https://${link}`;
+        window.open(url, '_blank');
+        toast.info('Message copied — just paste it in the group!');
+      } else {
+        toast.info('Message copied! Open your Messenger group and paste.');
+      }
     } else if (platformId === 'email') {
       window.open(`mailto:?subject=${encodeURIComponent(`Transport Run: ${run.run_name}`)}&body=${encoded}`, '_blank');
     } else if (platformId === 'copy') {
-      navigator.clipboard.writeText(message).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-        toast.success('Message copied to clipboard!');
-      });
+      copyMessage();
     }
   };
 
@@ -258,7 +290,30 @@ function ShareModal({ run, animals, onClose }) {
           <div className="bg-slate-50 rounded-xl p-4 text-sm whitespace-pre-wrap font-mono text-slate-700 max-h-48 overflow-y-auto border">
             {message}
           </div>
-          <p className="text-sm text-slate-500">Share via your preferred platform:</p>
+
+          {/* Saved Messenger groups — shown prominently if configured */}
+          {messengerGroups.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Your Messenger Groups</p>
+              {messengerGroups.map(g => (
+                <button
+                  key={g.id}
+                  onClick={() => handlePlatform('messenger', g.handle)}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border font-medium text-sm hover:bg-blue-50 transition text-left"
+                  style={{ borderColor: '#3b5998', background: '#f0f4ff' }}
+                >
+                  <span className="text-lg">🟦</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-slate-800">{g.label || 'Messenger Group'}</p>
+                    <p className="text-xs text-slate-500 truncate">{g.handle}</p>
+                  </div>
+                  <span className="text-xs text-blue-600 shrink-0">Open + Copy →</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <p className="text-sm text-slate-500">Share via:</p>
           <div className="grid grid-cols-2 gap-2">
             {PLATFORMS.map(p => (
               <button
@@ -801,6 +856,7 @@ export default function TransfersTab({ rescueEmail }) {
         <ShareModal
           run={sharingRun.run}
           animals={sharingRun.animals}
+          rescueEmail={rescueEmail}
           onClose={() => setSharingRun(null)}
         />
       )}
