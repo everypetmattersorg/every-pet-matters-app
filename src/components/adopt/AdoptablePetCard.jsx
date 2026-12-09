@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
 import { createPageUrl } from "@/utils";
 
-export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleCompare }) {
+export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleCompare, shelterLocMap }) {
   const [showShareMenu, setShowShareMenu] = useState(false);
   const shareRef = useRef(null);
 
@@ -42,10 +42,11 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
     return pet.age || null;
   })();
 
-  const location =
-    pet.rescue_city && pet.rescue_state
-      ? `${pet.rescue_city}, ${pet.rescue_state}`
-      : pet.rescue_city || pet.rescue_state || pet.location || null;
+  const shelterKey = (pet.rescue_name || pet.source || '').toLowerCase();
+  const shelterInfo = shelterLocMap?.[shelterKey];
+  const city = pet.rescue_city || shelterInfo?.city || '';
+  const state = pet.rescue_state || shelterInfo?.state || '';
+  const location = city && state ? `${city}, ${state}` : city || state || pet.location || null;
 
   return (
     <div onClick={onSelect} className={`relative ${showShareMenu ? 'z-[100]' : ''}`}>

@@ -296,6 +296,7 @@ export default function Adopt() {
           <AdoptablePetCard
             key={pet.id}
             pet={pet}
+            shelterLocMap={shelterLocMap}
             onSelect={() => setSelectedPet(pet)}
             isComparing={compareList.some((p) => p.id === pet.id)}
             onToggleCompare={(e) => {

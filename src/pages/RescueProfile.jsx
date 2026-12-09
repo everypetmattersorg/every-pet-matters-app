@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from '@/api/supabaseClient';
@@ -100,6 +100,20 @@ export default function RescueProfile() {
       </div>
     );
   }
+
+  // Build a shelterLocMap for pet cards using the rescue's city/state
+  const rescueLocMap = useMemo(() => {
+    if (!rescue) return {};
+    const info = { city: rescue.city || '', state: rescue.state || '' };
+    const m = {};
+    if (rescue.name) m[rescue.name.toLowerCase()] = info;
+    // Also index by any rescue_name or source values on the pets
+    for (const p of pets) {
+      if (p.rescue_name) m[p.rescue_name.toLowerCase()] = info;
+      if (p.source) m[p.source.toLowerCase()] = info;
+    }
+    return m;
+  }, [rescue, pets]);
 
   const basicRescueInfo = pets[0] ? {
     name: pets[0].rescue_name,
@@ -519,7 +533,7 @@ export default function RescueProfile() {
                   {filteredPets.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                       {filteredPets.map(pet => (
-                        <AdoptablePetCard key={pet.id} pet={pet} />
+                        <AdoptablePetCard key={pet.id} pet={pet} shelterLocMap={rescueLocMap} />
                       ))}
                     </div>
                   ) : (
