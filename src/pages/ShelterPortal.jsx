@@ -26,10 +26,8 @@ import EventAttendanceChart from '@/components/dashboard/EventAttendanceChart';
 import EngagementOverview from '@/components/dashboard/EngagementOverview';
 import VolunteerMetrics from '@/components/dashboard/VolunteerMetrics';
 import EnhancedApplicationsTab from '@/components/dashboard/EnhancedApplicationsTab';
-import DonationGoalsTab from '@/components/dashboard/DonationGoalsTab';
-import DonationReportTab from '@/components/donations/DonationReportTab';
-import RescueMatchesTab from '@/components/dashboard/RescueMatchesTab';
 import FosterApplicationsTab from '@/components/dashboard/FosterApplicationsTab';
+import TransfersTab from '@/components/dashboard/TransfersTab';
 import EditRescueProfileForm from '@/components/rescue/EditRescueProfileForm';
 import APIIntegrationSettings from '@/components/rescue/APIIntegrationSettings';
 import FocalPointPicker from '@/components/pets/FocalPointPicker';
@@ -486,9 +484,7 @@ export default function ShelterPortal() {
               <TabsTrigger value="manage" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Manage</TabsTrigger>
               <TabsTrigger value="analytics" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Analytics</TabsTrigger>
               <TabsTrigger value="applications" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Applications</TabsTrigger>
-              <TabsTrigger value="campaigns" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Campaigns</TabsTrigger>
-              <TabsTrigger value="donations" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Reports</TabsTrigger>
-              <TabsTrigger value="matches" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Potential</TabsTrigger>
+              <TabsTrigger value="transfers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Transfers</TabsTrigger>
               <TabsTrigger value="foster" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Fosters</TabsTrigger>
               <TabsTrigger value="ai-assistant" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">assistant</TabsTrigger>
               <TabsTrigger value="profile" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">My Profile</TabsTrigger>
@@ -780,21 +776,9 @@ export default function ShelterPortal() {
             <EnhancedApplicationsTab rescueEmail={user?.email} />
             </TabsContent>
 
-            {/* Campaigns Tab */}
-            <TabsContent value="campaigns" className="space-y-8">
-            <DonationGoalsTab rescueEmail={user?.email} />
-            </TabsContent>
-
-            {/* Donations Tab */}
-            <TabsContent value="donations" className="space-y-8">
-            <DonationReportTab rescueEmail={user?.email} />
-            </TabsContent>
-
-            {/* Matches Tab */}
-            <TabsContent value="matches" className="space-y-8">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <RescueMatchesTab rescueEmail={user?.email} />
-            </div>
+            {/* Transfers Tab */}
+            <TabsContent value="transfers" className="space-y-8">
+              <TransfersTab rescueEmail={user?.email} />
             </TabsContent>
 
             {/* Foster Tab */}
