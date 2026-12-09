@@ -434,16 +434,10 @@ export default function ShelterPortal() {
             </Link>
             <h1 className="text-base sm:text-xl font-bold">rescue center</h1>
             <div className="flex items-center gap-1">
-              <Link to="/ShelterDashboard">
-                <Button variant="outline" size="sm" className="gap-1 px-2">
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span className="hidden sm:inline">My Pets</span>
-                </Button>
-              </Link>
-              <Link to="/ShelterDirectory">
+                <Link to="/ShelterDirectory">
                 <Button variant="outline" size="sm" className="gap-1 px-2">
                   <Users className="w-4 h-4" />
-                  <span className="hidden sm:inline">directory</span>
+                  <span className="hidden sm:inline">rescue directory</span>
                 </Button>
               </Link>
             </div>
@@ -487,7 +481,8 @@ export default function ShelterPortal() {
               <TabsTrigger value="transfers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Transfers</TabsTrigger>
               <TabsTrigger value="foster" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Fosters</TabsTrigger>
               <TabsTrigger value="ai-assistant" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">assistant</TabsTrigger>
-              <TabsTrigger value="profile" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">My Profile</TabsTrigger>
+              <TabsTrigger value="my-pets" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">My Pets</TabsTrigger>
+              <TabsTrigger value="profile" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Rescue Profile</TabsTrigger>
             </TabsList>
           </div>
 
@@ -774,6 +769,57 @@ export default function ShelterPortal() {
             {/* Applications Tab */}
             <TabsContent value="applications" className="space-y-8">
             <EnhancedApplicationsTab rescueEmail={user?.email} />
+            </TabsContent>
+
+            {/* My Pets Tab */}
+            <TabsContent value="my-pets" className="space-y-6">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold">🐾 My Pets</h2>
+                  <p className="text-xs text-muted-foreground">Pets synced from your connected shelters</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {myPets.length > 0 && <Badge variant="secondary">{myPets.length} pet{myPets.length !== 1 ? 's' : ''}</Badge>}
+                  <Button variant="ghost" size="sm" onClick={refetchPets} className="gap-1">
+                    <RefreshCw className="w-3 h-3" /> Refresh
+                  </Button>
+                  <Link to="/ShelterDashboard">
+                    <Button size="sm" className="gap-1" style={{ backgroundColor: '#b1511d', color: 'white' }}>
+                      <LayoutDashboard className="w-3 h-3" /> Full Dashboard
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+              {petsLoading ? (
+                <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+              ) : myPets.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center gap-3">
+                  <PawPrint className="w-10 h-10 text-muted-foreground/40" />
+                  <p className="text-muted-foreground text-sm">No pets synced yet. Connect a shelter in the Manage tab to get started.</p>
+                </div>
+              ) : (
+                connections.map((conn) => {
+                  const connPets = myPets.filter((pet) =>
+                    pet.source?.toLowerCase().includes(conn.shelter_name.toLowerCase()) ||
+                    conn.shelter_name.toLowerCase().includes(pet.source?.toLowerCase() || '')
+                  );
+                  if (connPets.length === 0) return null;
+                  return (
+                    <div key={conn.id} className="mb-6">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-sm">🏠</div>
+                        <div>
+                          <h3 className="font-semibold text-sm">{conn.shelter_name}</h3>
+                          <p className="text-xs text-muted-foreground">{conn.software_platform} · {connPets.length} pets</p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                        {connPets.map((pet) => <ShelterPetCard key={pet.id} pet={pet} onEdit={setEditingPet} />)}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </TabsContent>
 
             {/* Transfers Tab */}
