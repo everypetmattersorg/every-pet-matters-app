@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { base44 } from '@/api/supabaseClient';
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Loader2, ArrowLeft, Plus, Heart, FileText, Home } from "lucide-react";
+import { Loader2, ArrowLeft, FileText, Home, Truck } from "lucide-react";
 import FosterApplicationsTab from "@/components/dashboard/FosterApplicationsTab";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -14,8 +14,7 @@ import RescueMatchesTab from "@/components/dashboard/RescueMatchesTab";
 import EnhancedApplicationsTab from "@/components/dashboard/EnhancedApplicationsTab";
 import PerformanceMetrics from "@/components/dashboard/PerformanceMetrics";
 import UrgentPetsSection from "@/components/dashboard/UrgentPetsSection";
-import DonationGoalsTab from "@/components/dashboard/DonationGoalsTab";
-import DonationReportTab from "@/components/donations/DonationReportTab";
+import TransfersTab from "@/components/dashboard/TransfersTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function RescueDashboard() {
@@ -118,23 +117,15 @@ export default function RescueDashboard() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Tabs Navigation */}
         <Tabs defaultValue="analytics" className="mb-8">
-          <TabsList className="grid w-full max-w-3xl grid-cols-6">
+          <TabsList className="grid w-full max-w-2xl grid-cols-4">
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
             <TabsTrigger value="applications" className="flex items-center gap-2">
               <FileText className="w-4 h-4" />
               <span className="hidden sm:inline">Applications</span>
             </TabsTrigger>
-            <TabsTrigger value="campaigns" className="flex items-center gap-2">
-              <Heart className="w-4 h-4" />
-              <span className="hidden sm:inline">Campaigns</span>
-            </TabsTrigger>
-            <TabsTrigger value="donations" className="flex items-center gap-2">
-              <Heart className="w-4 h-4" />
-              <span className="hidden sm:inline">Reports</span>
-            </TabsTrigger>
-            <TabsTrigger value="matches" className="flex items-center gap-2">
-              <Heart className="w-4 h-4" />
-              <span className="hidden sm:inline">Potential</span>
+            <TabsTrigger value="transfers" className="flex items-center gap-2">
+              <Truck className="w-4 h-4" />
+              <span className="hidden sm:inline">Transfers</span>
             </TabsTrigger>
             <TabsTrigger value="foster" className="flex items-center gap-2">
               <Home className="w-4 h-4" />
@@ -173,21 +164,9 @@ export default function RescueDashboard() {
             <EnhancedApplicationsTab rescueEmail={rescueEmail} />
           </TabsContent>
 
-          {/* Fundraising Campaigns Tab */}
-          <TabsContent value="campaigns">
-            <DonationGoalsTab rescueEmail={rescueEmail} />
-          </TabsContent>
-
-          {/* Donation Reports Tab */}
-          <TabsContent value="donations">
-            <DonationReportTab rescueEmail={rescueEmail} />
-          </TabsContent>
-
-          {/* Adopter Matches Tab */}
-          <TabsContent value="matches">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <RescueMatchesTab rescueEmail={rescueEmail} />
-            </div>
+          {/* Transfers Tab */}
+          <TabsContent value="transfers">
+            <TransfersTab rescueEmail={rescueEmail} />
           </TabsContent>
 
           {/* Foster Applications Tab */}
