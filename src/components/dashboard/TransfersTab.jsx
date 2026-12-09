@@ -10,9 +10,179 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Plus, Truck, Share2, Copy, Check, ChevronDown, ChevronUp,
-  MessageCircle, Phone, ArrowRight, User, Calendar, MapPin, Pencil, X
+  MessageCircle, Phone, ArrowRight, User, Calendar, MapPin, Pencil, X, Settings2, Trash2
 } from "lucide-react";
 import { toast } from "sonner";
+
+const COMM_PLATFORMS = [
+  { id: 'whatsapp',   label: 'WhatsApp',           icon: '💬', placeholder: 'Phone number or link' },
+  { id: 'sms',        label: 'Text / SMS',          icon: '📱', placeholder: 'Phone number' },
+  { id: 'messenger',  label: 'Facebook Messenger',  icon: '🟦', placeholder: 'Facebook name or profile link' },
+  { id: 'groupme',    label: 'GroupMe',             icon: '🟩', placeholder: 'Group link or username' },
+  { id: 'signal',     label: 'Signal',              icon: '🔒', placeholder: 'Phone number' },
+  { id: 'telegram',   label: 'Telegram',            icon: '✈️', placeholder: '@username or phone' },
+  { id: 'slack',      label: 'Slack',               icon: '💼', placeholder: 'Workspace/channel or @handle' },
+  { id: 'email',      label: 'Email',               icon: '✉️', placeholder: 'Email address' },
+  { id: 'other',      label: 'Other',               icon: '💡', placeholder: 'Handle, link, or note' },
+];
+
+function CommPrefs({ rescueEmail }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [newPlatform, setNewPlatform] = useState('');
+  const [newHandle, setNewHandle] = useState('');
+  const [newLabel, setNewLabel] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const { data: prefs = [], isLoading } = useQuery({
+    queryKey: ['transport-comm-prefs', rescueEmail],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('transport_comm_prefs')
+        .select('*')
+        .eq('user_email', rescueEmail)
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!rescueEmail,
+  });
+
+  const refresh = () => qc.invalidateQueries({ queryKey: ['transport-comm-prefs', rescueEmail] });
+
+  const handleAdd = async () => {
+    if (!newPlatform || !newHandle.trim()) return;
+    setSaving(true);
+    const { error } = await supabase.from('transport_comm_prefs').insert({
+      user_email: rescueEmail,
+      platform: newPlatform,
+      handle: newHandle.trim(),
+      label: newLabel.trim() || null,
+      sort_order: prefs.length,
+    });
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success('Added!');
+    setNewPlatform('');
+    setNewHandle('');
+    setNewLabel('');
+    setAdding(false);
+    refresh();
+  };
+
+  const handleDelete = async (id) => {
+    const { error } = await supabase.from('transport_comm_prefs').delete().eq('id', id);
+    if (error) return toast.error(error.message);
+    toast.success('Removed');
+    refresh();
+  };
+
+  const platformMeta = (id) => COMM_PLATFORMS.find(p => p.id === id) || { icon: '💡', label: id };
+
+  return (
+    <div className="border rounded-xl bg-white shadow-sm overflow-hidden">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="w-full flex items-center justify-between px-5 py-4 text-left"
+      >
+        <div className="flex items-center gap-2">
+          <Settings2 className="w-4 h-4" style={{ color: '#b1511d' }} />
+          <span className="font-semibold text-sm">My Communication Preferences</span>
+          {prefs.length > 0 && (
+            <span className="text-xs bg-slate-100 text-slate-500 rounded-full px-2 py-0.5">{prefs.length}</span>
+          )}
+        </div>
+        {open ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+      </button>
+
+      {open && (
+        <div className="border-t px-5 py-4 space-y-4">
+          <p className="text-xs text-slate-500">
+            Save how you prefer to be reached for transfer coordination. These will be visible to others on runs you're assigned to.
+          </p>
+
+          {isLoading ? (
+            <div className="text-sm text-slate-400 py-2">Loading…</div>
+          ) : prefs.length === 0 ? (
+            <div className="text-sm text-slate-400 py-2">No platforms added yet.</div>
+          ) : (
+            <div className="space-y-2">
+              {prefs.map(pref => {
+                const meta = platformMeta(pref.platform);
+                return (
+                  <div key={pref.id} className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 border">
+                    <span className="text-lg">{meta.icon}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium">{meta.label}</p>
+                      <p className="text-xs text-slate-500 truncate">{pref.handle}{pref.label ? ` · ${pref.label}` : ''}</p>
+                    </div>
+                    <button onClick={() => handleDelete(pref.id)} className="p-1.5 rounded hover:bg-red-50 transition shrink-0">
+                      <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {adding ? (
+            <div className="space-y-3 p-4 rounded-xl border bg-slate-50">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Platform</Label>
+                <Select value={newPlatform} onValueChange={setNewPlatform}>
+                  <SelectTrigger className="h-9 text-sm">
+                    <SelectValue placeholder="Choose a platform…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {COMM_PLATFORMS.map(p => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.icon} {p.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Handle / Number / Link</Label>
+                <Input
+                  className="h-9 text-sm"
+                  placeholder={COMM_PLATFORMS.find(p => p.id === newPlatform)?.placeholder || 'Your handle or contact info'}
+                  value={newHandle}
+                  onChange={e => setNewHandle(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Label (optional)</Label>
+                <Input
+                  className="h-9 text-sm"
+                  placeholder="e.g. Transport group, Personal, Work"
+                  value={newLabel}
+                  onChange={e => setNewLabel(e.target.value)}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={!newPlatform || !newHandle.trim() || saving}
+                  onClick={handleAdd}
+                  style={{ background: '#b1511d' }}
+                >
+                  {saving ? 'Saving…' : 'Add'}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setAdding(false)}>Cancel</Button>
+              </div>
+            </div>
+          ) : (
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setAdding(true)}>
+              <Plus className="w-3.5 h-3.5" /> Add Platform
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const STATUS_COLORS = {
   pending:    { bg: '#FEF3C7', text: '#92400E', label: 'Pending' },
@@ -550,6 +720,9 @@ export default function TransfersTab({ rescueEmail }) {
           <Plus className="w-4 h-4" /> New Transport Run
         </Button>
       </div>
+
+      {/* Communication Preferences */}
+      <CommPrefs rescueEmail={rescueEmail} />
 
       {/* Filter tabs */}
       <div className="flex gap-2">
