@@ -13,7 +13,7 @@ export default function Layout({ children, currentPageName }) {
     const link = document.querySelector("link[rel~='icon']") || document.createElement('link');
     link.rel = 'icon';
     link.type = 'image/png';
-    link.href = 'https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/69a0f10efc1058c9e80d1210/9f28e7836_fetchfound.png';
+    link.href = '/images/e47a94797_every_pet_logos__1_.png';
     document.head.appendChild(link);
     document.title = 'every pet';
   }, []);
