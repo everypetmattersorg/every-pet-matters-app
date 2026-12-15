@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from '@/api/supabaseClient';
-import { X, Phone, Mail, Globe, CheckCircle2, AlertCircle, Users, Zap, Edit, Share2, ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { createPageUrl } from '@/utils';
+import { X, Phone, Mail, Globe, CheckCircle2, AlertCircle, Users, Zap, Edit, Share2, ArrowLeft, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -29,7 +31,7 @@ function MediaGallery({ media, petName }) {
 
   if (total === 0) {
     return (
-      <div className="w-full bg-slate-100 flex items-center justify-center text-7xl" style={{ height: 'clamp(220px, 40vw, 420px)' }}>🐾</div>
+      <div className="w-full flex items-center justify-center text-7xl" style={{ height: 'clamp(220px, 40vw, 420px)', background: 'linear-gradient(135deg, #2d7a45, #0F3D1F)' }}>🐾</div>
     );
   }
 
@@ -196,38 +198,39 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
     <div className="fixed inset-0 z-[10001] bg-white flex flex-col overflow-hidden">
 
       {/* ── Sticky top bar ── */}
-      <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 bg-white/90 backdrop-blur-sm">
+      <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-3 border-b" style={{ borderColor: '#e8dfd6', background: '#fff' }}>
         {/* Back */}
         <button
           onClick={onClose}
-          className="flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+          className="flex items-center gap-1.5 text-sm font-semibold transition"
+          style={{ color: '#0F3D1F' }}>
           <ArrowLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">All pets</span>
+          <span className="hidden sm:inline">all pets</span>
         </button>
 
         {/* Pet name */}
-        <h1 className="text-lg font-bold text-slate-900 truncate flex-1 text-center px-2">{pet.name}</h1>
+        <h1 className="text-lg font-black truncate flex-1 text-center px-2" style={{ color: '#0F3D1F', letterSpacing: '-0.02em' }}>{pet.name}</h1>
 
         {/* Prev / Next pet */}
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={() => prevPet && onNavigate(prevPet)}
             disabled={!prevPet}
-            className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition"
+            className="p-1.5 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition hover:bg-stone-100"
             aria-label="Previous pet">
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-5 h-5" style={{ color: '#0F3D1F' }} />
           </button>
           {allPets.length > 0 && (
-            <span className="text-xs text-slate-400 tabular-nums w-14 text-center">
+            <span className="text-xs tabular-nums w-14 text-center" style={{ color: '#6b7280' }}>
               {currentIdx + 1} of {allPets.length}
             </span>
           )}
           <button
             onClick={() => nextPet && onNavigate(nextPet)}
             disabled={!nextPet}
-            className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition"
+            className="p-1.5 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition hover:bg-stone-100"
             aria-label="Next pet">
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="w-5 h-5" style={{ color: '#0F3D1F' }} />
           </button>
         </div>
       </div>
@@ -241,63 +244,80 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
         {/* Content */}
         <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
 
-          {/* Name + status badge */}
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div>
-              <h2 className="text-3xl font-bold text-slate-900">{pet.name}</h2>
-              {shelterLocation && <p className="text-sm text-slate-500 mt-0.5">{shelterLocation}</p>}
+          {/* Name + location + pill tags */}
+          <div>
+            <div className="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <h2 className="text-3xl font-black" style={{ color: '#0F3D1F', letterSpacing: '-0.03em' }}>{pet.name}</h2>
+                {shelterLocation && (
+                  <p className="text-sm flex items-center gap-1 mt-1 font-medium" style={{ color: '#b1511d' }}>
+                    <span style={{ display: 'inline-block', width: 12, height: 12 }}>📍</span>{shelterLocation}
+                  </p>
+                )}
+              </div>
+              <span className={`text-xs px-3 py-1 rounded-full font-bold pointer-events-none ${statusColors[currentStatus]}`}>
+                {statusLabels[currentStatus]}
+              </span>
             </div>
-            <span className={`text-sm px-3 py-1 rounded-full font-medium pointer-events-none ${statusColors[currentStatus]}`}>
-              {statusLabels[currentStatus]}
-            </span>
+
+            {/* Pill tags row */}
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {pet.breed && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#f0ece8', color: '#444' }}>{pet.breed}</span>}
+              {ageDisplay && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#f0ece8', color: '#444' }}>{ageDisplay}</span>}
+              {pet.gender && pet.gender !== 'unknown' && <span className="text-xs font-semibold px-2.5 py-1 rounded-full capitalize" style={{ background: '#f0ece8', color: '#444' }}>{pet.gender}</span>}
+              {(pet.weight_lbs || pet.weight) && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#f0ece8', color: '#444' }}>{pet.weight_lbs || pet.weight} lbs</span>}
+              {pet.vaccinated && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#dcf0e4', color: '#27500A' }}>vaccinated</span>}
+              {pet.spayed_neutered && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#dcf0e4', color: '#27500A' }}>spayed/neutered</span>}
+              {pet.house_trained && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#dcf0e4', color: '#27500A' }}>house trained</span>}
+              {pet.stipend_available && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#fce8dd', color: '#712B13' }}>stipend</span>}
+              {pet.foster_url && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#fce8dd', color: '#712B13' }}>foster available</span>}
+              {pet.special_needs && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#fef3e0', color: '#633806' }}>special needs</span>}
+              {pet.is_urgent && <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: '#b1511d', color: '#fff' }}>urgent</span>}
+            </div>
           </div>
 
-          {/* Shelter */}
+          {/* Shelter — always links to rescue profile */}
           {shelterName && (
-            <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+            <Link
+              to={contact_email
+                ? `${createPageUrl('RescueProfile')}?email=${encodeURIComponent(contact_email)}`
+                : `${createPageUrl('RescueProfile')}?name=${encodeURIComponent(shelterName)}`}
+              onClick={onClose}
+              className="flex items-center gap-3 p-3 rounded-xl border transition hover:opacity-80"
+              style={{ background: '#FAF5F0', borderColor: '#e8dfd6', textDecoration: 'none' }}>
               <span className="text-2xl">🏠</span>
-              <div>
-                <p className="font-semibold text-slate-800 text-sm">{shelterName}</p>
-                {shelterLocation && <p className="text-xs text-slate-500">{shelterLocation}</p>}
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm" style={{ color: '#0F3D1F' }}>{shelterName}</p>
+                {shelterLocation && <p className="text-xs mt-0.5" style={{ color: '#6b7280' }}>{shelterLocation}</p>}
               </div>
               {pet.shelter_status && (
-                <span className="ml-auto text-xs font-medium px-2 py-1 rounded-full bg-green-100 text-green-800 capitalize shrink-0">
+                <span className="text-xs font-bold px-2 py-1 rounded-full capitalize shrink-0" style={{ background: '#dcf0e4', color: '#27500A' }}>
                   {pet.shelter_status}
                 </span>
               )}
-            </div>
+              <ExternalLink className="w-4 h-4 shrink-0" style={{ color: '#b1511d' }} />
+            </Link>
           )}
-
-          {/* Basic info grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            {[
-              { label: 'Species', value: petType },
-              { label: 'Age', value: ageDisplay },
-              { label: 'Gender', value: pet.gender },
-              { label: 'Weight', value: (pet.weight_lbs || pet.weight) ? `${pet.weight_lbs || pet.weight} lbs` : null },
-              { label: 'Breed', value: pet.breed },
-              { label: 'Color', value: pet.color },
-            ].filter((f) => f.value).map(({ label, value }) => (
-              <div key={label} className="bg-slate-50 rounded-xl p-3">
-                <p className="text-xs text-slate-500 mb-0.5">{label}</p>
-                <p className="font-semibold text-slate-800 capitalize text-sm">{value}</p>
-              </div>
-            ))}
-          </div>
 
           {/* Description */}
           {pet.description && (
             <div>
-              <h3 className="font-semibold text-slate-700 mb-2">About {pet.name}</h3>
-              <p className="text-slate-600 leading-relaxed">{pet.description}</p>
+              <div className="flex items-center gap-3 mb-3">
+                <div style={{ width: 4, height: 24, background: '#b1511d', borderRadius: 2, flexShrink: 0 }} />
+                <h3 className="text-lg font-black" style={{ color: '#0F3D1F', letterSpacing: '-0.02em' }}>about {pet.name}</h3>
+              </div>
+              <p className="leading-relaxed" style={{ color: '#4b5563' }}>{pet.description}</p>
             </div>
           )}
 
           {/* Notes */}
           {pet.notes && (
             <div>
-              <h3 className="font-semibold text-slate-700 mb-2">Notes</h3>
-              <p className="text-slate-600 leading-relaxed">{pet.notes}</p>
+              <div className="flex items-center gap-3 mb-3">
+                <div style={{ width: 4, height: 24, background: '#b1511d', borderRadius: 2, flexShrink: 0 }} />
+                <h3 className="text-lg font-black" style={{ color: '#0F3D1F', letterSpacing: '-0.02em' }}>notes</h3>
+              </div>
+              <p className="leading-relaxed" style={{ color: '#4b5563' }}>{pet.notes}</p>
             </div>
           )}
 
@@ -305,52 +325,55 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
           {(pet.energy_level || pet.kid_friendly || pet.dog_friendly || pet.cat_friendly ||
             pet.house_trained != null || pet.vaccinated != null || pet.spayed_neutered != null || pet.special_needs) && (
             <div>
-              <h3 className="font-semibold text-slate-700 mb-3">Temperament & Compatibility</h3>
+              <div className="flex items-center gap-3 mb-3">
+                <div style={{ width: 4, height: 24, background: '#b1511d', borderRadius: 2, flexShrink: 0 }} />
+                <h3 className="text-lg font-black" style={{ color: '#0F3D1F', letterSpacing: '-0.02em' }}>temperament</h3>
+              </div>
               <div className="space-y-2">
                 {pet.energy_level && (
-                  <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#FAF5F0', border: '1px solid #e8dfd6' }}>
                     <Zap className="w-4 h-4 text-amber-500 shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-slate-800">Energy Level</p>
-                      <p className="text-xs text-slate-500">{energyLabel[pet.energy_level] || pet.energy_level}</p>
+                      <p className="text-sm font-bold" style={{ color: '#0F3D1F' }}>energy level</p>
+                      <p className="text-xs" style={{ color: '#6b7280' }}>{energyLabel[pet.energy_level] || pet.energy_level}</p>
                     </div>
                   </div>
                 )}
                 {[
-                  pet.kid_friendly && { icon: <Users className="w-4 h-4 shrink-0" />, yes: 'Good with children', no: 'Not ideal for young children', maybe: 'May be okay with children', val: pet.kid_friendly },
-                  pet.dog_friendly && { icon: <CheckCircle2 className="w-4 h-4 shrink-0" />, yes: 'Good with other dogs', no: 'Prefers to be only dog', maybe: 'May be okay with dogs', val: pet.dog_friendly },
-                  pet.cat_friendly && { icon: <CheckCircle2 className="w-4 h-4 shrink-0" />, yes: 'Good with cats', no: 'Not suitable with cats', maybe: 'May be okay with cats', val: pet.cat_friendly },
+                  pet.kid_friendly && { icon: <Users className="w-4 h-4 shrink-0" />, yes: 'good with children', no: 'not ideal for young children', maybe: 'may be okay with children', val: pet.kid_friendly },
+                  pet.dog_friendly && { icon: <CheckCircle2 className="w-4 h-4 shrink-0" />, yes: 'good with other dogs', no: 'prefers to be only dog', maybe: 'may be okay with dogs', val: pet.dog_friendly },
+                  pet.cat_friendly && { icon: <CheckCircle2 className="w-4 h-4 shrink-0" />, yes: 'good with cats', no: 'not suitable with cats', maybe: 'may be okay with cats', val: pet.cat_friendly },
                 ].filter(Boolean).map((item, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#FAF5F0', border: '1px solid #e8dfd6' }}>
                     <span style={{ color: item.val === 'yes' ? '#059669' : item.val === 'no' ? '#dc2626' : '#d97706' }}>{item.icon}</span>
-                    <p className="text-sm text-slate-800">
+                    <p className="text-sm" style={{ color: '#374151' }}>
                       {item.val === 'yes' ? `✓ ${item.yes}` : item.val === 'no' ? `✗ ${item.no}` : `~ ${item.maybe}`}
                     </p>
                   </div>
                 ))}
                 {pet.house_trained != null && (
-                  <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#FAF5F0', border: '1px solid #e8dfd6' }}>
                     <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: pet.house_trained ? "#059669" : "#dc2626" }} />
-                    <p className="text-sm text-slate-800">{pet.house_trained ? "✓ House trained" : "✗ Not yet house trained"}</p>
+                    <p className="text-sm" style={{ color: '#374151' }}>{pet.house_trained ? "✓ house trained" : "✗ not yet house trained"}</p>
                   </div>
                 )}
                 {pet.vaccinated != null && (
-                  <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#FAF5F0', border: '1px solid #e8dfd6' }}>
                     <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: pet.vaccinated ? "#059669" : "#dc2626" }} />
-                    <p className="text-sm text-slate-800">{pet.vaccinated ? "✓ Vaccinated" : "✗ Not yet vaccinated"}</p>
+                    <p className="text-sm" style={{ color: '#374151' }}>{pet.vaccinated ? "✓ vaccinated" : "✗ not yet vaccinated"}</p>
                   </div>
                 )}
                 {pet.spayed_neutered != null && (
-                  <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                  <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#FAF5F0', border: '1px solid #e8dfd6' }}>
                     <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: pet.spayed_neutered ? "#059669" : "#dc2626" }} />
-                    <p className="text-sm text-slate-800">{pet.spayed_neutered ? "✓ Spayed / Neutered" : "✗ Not yet spayed / neutered"}</p>
+                    <p className="text-sm" style={{ color: '#374151' }}>{pet.spayed_neutered ? "✓ spayed / neutered" : "✗ not yet spayed / neutered"}</p>
                   </div>
                 )}
                 {pet.special_needs && (
-                  <div className="flex items-center gap-3 p-3 bg-amber-50 border border-amber-200 rounded-xl">
+                  <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#fef3e0', border: '1px solid #f5d99e' }}>
                     <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-amber-900">Special Needs</p>
+                      <p className="text-sm font-bold text-amber-900">special needs</p>
                       {pet.special_needs_description && <p className="text-xs text-amber-700 mt-0.5">{pet.special_needs_description}</p>}
                     </div>
                   </div>
@@ -361,9 +384,9 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
 
           {/* Adoption Fee */}
           {pet.adoption_fee != null && (
-            <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 flex items-center justify-between">
-              <p className="text-sm text-slate-600 font-medium">Adoption Fee</p>
-              <p className="text-2xl font-bold" style={{ color: '#A33407' }}>${pet.adoption_fee}</p>
+            <div className="rounded-xl p-4 flex items-center justify-between" style={{ background: '#FAF5F0', border: '1px solid #e8dfd6' }}>
+              <p className="text-sm font-bold" style={{ color: '#0F3D1F' }}>adoption fee</p>
+              <p className="text-2xl font-black" style={{ color: '#b1511d' }}>${pet.adoption_fee}</p>
             </div>
           )}
 
@@ -371,8 +394,8 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
           {isOwnPet && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-slate-500 font-medium">Listing Status</p>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium pointer-events-none ${statusColors[currentStatus]}`}>{statusLabels[currentStatus]}</span>
+                <p className="text-sm font-bold" style={{ color: '#0F3D1F' }}>listing status</p>
+                <span className={`text-xs px-2 py-0.5 rounded-full font-bold pointer-events-none ${statusColors[currentStatus]}`}>{statusLabels[currentStatus]}</span>
               </div>
               <Select value={currentStatus} onValueChange={handleStatusChange} disabled={loading}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
@@ -388,22 +411,25 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
           {/* Rescue contact */}
           {(contact_name || contact_phone || contact_email || contact_website) && (
             <div>
-              <h3 className="font-semibold text-slate-700 mb-2">Rescue Contact</h3>
-              <div className="bg-slate-50 rounded-xl p-4 space-y-2">
-                {contact_name && <p className="font-medium text-slate-800">{contact_name}</p>}
+              <div className="flex items-center gap-3 mb-3">
+                <div style={{ width: 4, height: 24, background: '#b1511d', borderRadius: 2, flexShrink: 0 }} />
+                <h3 className="text-lg font-black" style={{ color: '#0F3D1F', letterSpacing: '-0.02em' }}>rescue contact</h3>
+              </div>
+              <div className="rounded-xl p-4 space-y-2" style={{ background: '#FAF5F0', border: '1px solid #e8dfd6' }}>
+                {contact_name && <p className="font-bold" style={{ color: '#0F3D1F' }}>{contact_name}</p>}
                 {contact_phone && (
-                  <a href={`tel:${contact_phone}`} className="flex items-center gap-2 text-sm" style={{ color: '#A33407' }}>
+                  <a href={`tel:${contact_phone}`} className="flex items-center gap-2 text-sm font-medium" style={{ color: '#b1511d' }}>
                     <Phone className="w-4 h-4" /> {contact_phone}
                   </a>
                 )}
                 {contact_email && (
-                  <a href={`mailto:${contact_email}`} className="flex items-center gap-2 text-sm" style={{ color: '#A33407' }}>
+                  <a href={`mailto:${contact_email}`} className="flex items-center gap-2 text-sm font-medium" style={{ color: '#b1511d' }}>
                     <Mail className="w-4 h-4" /> {contact_email}
                   </a>
                 )}
                 {contact_website && (
-                  <a href={contact_website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm" style={{ color: '#A33407' }}>
-                    <Globe className="w-4 h-4" /> Visit Website
+                  <a href={contact_website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-medium" style={{ color: '#b1511d' }}>
+                    <Globe className="w-4 h-4" /> visit website
                   </a>
                 )}
               </div>
@@ -419,32 +445,32 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
       </div>
 
       {/* ── Sticky action bar ── */}
-      <div className="shrink-0 flex gap-2 px-4 py-3 border-t border-slate-100 bg-white/90 backdrop-blur-sm">
+      <div className="shrink-0 flex gap-2 px-4 py-3 border-t" style={{ borderColor: '#e8dfd6', background: '#fff' }}>
         {isOwnPet ? (
-          <Button onClick={() => setIsEditing(true)} className="flex-1 rounded-xl gap-1.5 text-white font-semibold" style={{ background: '#A33407' }}>
-            <Edit className="w-4 h-4" /> Edit Listing
+          <Button onClick={() => setIsEditing(true)} className="flex-1 rounded-full gap-1.5 text-white font-bold" style={{ background: '#0F3D1F' }}>
+            <Edit className="w-4 h-4" /> edit listing
           </Button>
         ) : contact_email ? (
           <a
             href={`mailto:${contact_email}?subject=${encodeURIComponent(`Interested in adopting ${pet.name}`)}&body=${encodeURIComponent(`Hi,\n\nI'm interested in adopting ${pet.name}. Could you please share more information about the adoption process?\n\nThank you!`)}`}
             className="flex-1">
-            <Button className="w-full rounded-xl gap-1.5 text-white font-semibold" style={{ background: '#A33407' }}>
-              <Mail className="w-4 h-4" /> Adopt {pet.name}
+            <Button className="w-full rounded-full gap-1.5 text-white font-bold" style={{ background: '#0F3D1F' }}>
+              <Mail className="w-4 h-4" /> adopt {pet.name}
             </Button>
           </a>
         ) : contact_website ? (
           <a href={contact_website} target="_blank" rel="noopener noreferrer" className="flex-1">
-            <Button className="w-full rounded-xl gap-1.5 text-white font-semibold" style={{ background: '#A33407' }}>
-              <Globe className="w-4 h-4" /> Contact Shelter
+            <Button className="w-full rounded-full gap-1.5 text-white font-bold" style={{ background: '#0F3D1F' }}>
+              <Globe className="w-4 h-4" /> contact shelter
             </Button>
           </a>
         ) : (
-          <Button disabled className="flex-1 rounded-xl gap-1.5 font-semibold" variant="outline">
-            <Mail className="w-4 h-4" /> Contact info unavailable
+          <Button disabled className="flex-1 rounded-full gap-1.5 font-bold" variant="outline">
+            <Mail className="w-4 h-4" /> contact info unavailable
           </Button>
         )}
-        <Button onClick={() => setShowShare(true)} variant="outline" className="rounded-xl gap-1.5 font-semibold px-5">
-          <Share2 className="w-4 h-4" /> Share
+        <Button onClick={() => setShowShare(true)} variant="outline" className="rounded-full gap-1.5 font-bold px-5" style={{ borderColor: '#e8dfd6', color: '#6b7280' }}>
+          <Share2 className="w-4 h-4" /> share
         </Button>
       </div>
 

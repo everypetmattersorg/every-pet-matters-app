@@ -79,8 +79,8 @@ export default function Layout({ children, currentPageName }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <nav className="backdrop-blur-md border-b border-stone-100 sticky top-0 z-[10000] shadow-sm bg-[#2c5443]">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between bg-[#2c5443]">
+      <nav className="backdrop-blur-md border-b border-stone-100 sticky top-0 z-[10000] shadow-sm" style={{ background: '#0F3D1F' }}>
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between" style={{ background: '#0F3D1F' }}>
           <Link to={createPageUrl("Home")} className="flex items-center gap-2">
             <img src="/images/e47a94797_every_pet_logos__1_.png" alt="every pet logo" className="w-20 h-20" />
             <span className="font-black text-lg text-[hsl(var(--background))]">every pet matters</span>
@@ -427,8 +427,8 @@ export default function Layout({ children, currentPageName }) {
             ) : (
               <button
                 onClick={() => setShowSignup(true)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors text-slate-900"
-                style={{ backgroundColor: '#eab308' }}
+                className="flex items-center gap-1.5 px-5 py-2 rounded-full text-sm font-bold transition-colors text-white"
+                style={{ backgroundColor: '#b1511d' }}
               >
                 <User className="w-4 h-4" />
                 <span>Sign Up</span>
@@ -464,7 +464,7 @@ export default function Layout({ children, currentPageName }) {
       )}
 
       {mobileMenuOpen && (
-        <div className="md:hidden fixed top-16 left-0 right-0 bottom-0 bg-[#2c5443] px-4 py-4 space-y-1 overflow-y-auto z-[9999]">
+        <div className="md:hidden fixed top-16 left-0 right-0 bottom-0 px-4 py-4 space-y-1 overflow-y-auto z-[9999]" style={{ background: '#0F3D1F' }}>
           <div className="flex justify-end mb-2">
             <button onClick={() => setMobileMenuOpen(false)} className="p-2 rounded-lg text-white hover:bg-white/10" aria-label="Close menu">
               <X className="w-5 h-5" />
@@ -511,7 +511,7 @@ export default function Layout({ children, currentPageName }) {
               <button onClick={() => { setMobileMenuOpen(false); base44.auth.logout(); }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-300 hover:bg-white/10 text-sm w-full"><Heart className="w-4 h-4" /> Log Out</button>
             </>
           ) : (
-            <button onClick={() => { setMobileMenuOpen(false); setShowSignup(true); }} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-900 font-semibold text-sm w-full" style={{ background: '#eab308' }}><User className="w-4 h-4" /> Sign Up</button>
+            <button onClick={() => { setMobileMenuOpen(false); setShowSignup(true); }} className="flex items-center gap-3 px-3 py-2.5 rounded-full text-white font-bold text-sm w-full" style={{ background: '#b1511d' }}><User className="w-4 h-4" /> sign up</button>
           )}
           <div className="pb-8" />
         </div>

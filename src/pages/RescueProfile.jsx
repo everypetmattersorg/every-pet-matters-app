@@ -20,6 +20,7 @@ import DonationForm from "@/components/donations/DonationForm";
 export default function RescueProfile() {
   const [searchParams] = useSearchParams();
   const rescueEmail = searchParams.get("email");
+  const rescueName = searchParams.get("name");
   const [showVolunteerModal, setShowVolunteerModal] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [petSearchQuery, setPetSearchQuery] = useState("");
@@ -28,35 +29,48 @@ export default function RescueProfile() {
     specialNeeds: false,
     availableForFoster: false,
   });
-  
+
+  // When only a name is provided, look up the rescue record first to get its email
+  const { data: rescueByName = null } = useQuery({
+    queryKey: ["rescueByName", rescueName],
+    queryFn: () => base44.entities.Rescue.filter({ name: rescueName }, "-updated_date", 1).then(r => r[0] || null),
+    enabled: !rescueEmail && !!rescueName,
+  });
+
+  const resolvedEmail = rescueEmail || rescueByName?.email;
+
   const { data: pets = [], isLoading } = useQuery({
-    queryKey: ["rescuePets", rescueEmail],
-    queryFn: () => base44.entities.AdoptablePet.filter({ rescue_email: rescueEmail }, "-created_date", 100),
-    enabled: !!rescueEmail,
+    queryKey: ["rescuePets", resolvedEmail, rescueName],
+    queryFn: () => resolvedEmail
+      ? base44.entities.AdoptablePet.filter({ rescue_email: resolvedEmail }, "-created_date", 100)
+      : base44.entities.AdoptablePet.filter({ rescue_name: rescueName }, "-created_date", 100),
+    enabled: !!resolvedEmail || !!rescueName,
   });
 
   const { data: rescue = null } = useQuery({
-    queryKey: ["rescue", rescueEmail],
-    queryFn: () => base44.entities.Rescue.filter({ email: rescueEmail }, "-updated_date", 1).then(results => results[0] || null),
-    enabled: !!rescueEmail,
+    queryKey: ["rescue", resolvedEmail, rescueName],
+    queryFn: () => resolvedEmail
+      ? base44.entities.Rescue.filter({ email: resolvedEmail }, "-updated_date", 1).then(r => r[0] || null)
+      : rescueByName || null,
+    enabled: !!resolvedEmail || !!rescueByName,
   });
 
   const { data: events = [] } = useQuery({
-    queryKey: ["rescueEvents", rescueEmail],
-    queryFn: () => base44.entities.RescueEvent.filter({ rescue_email: rescueEmail }, "-event_date", 10),
-    enabled: !!rescueEmail,
+    queryKey: ["rescueEvents", resolvedEmail],
+    queryFn: () => base44.entities.RescueEvent.filter({ rescue_email: resolvedEmail }, "-event_date", 10),
+    enabled: !!resolvedEmail,
   });
 
   const { data: reviews = [], refetch: refetchReviews } = useQuery({
-    queryKey: ["rescueReviews", rescueEmail],
-    queryFn: () => base44.entities.RescueReview.filter({ rescue_email: rescueEmail }, "-created_date", 50),
-    enabled: !!rescueEmail,
+    queryKey: ["rescueReviews", resolvedEmail],
+    queryFn: () => base44.entities.RescueReview.filter({ rescue_email: resolvedEmail }, "-created_date", 50),
+    enabled: !!resolvedEmail,
   });
 
   const { data: donationGoals = [] } = useQuery({
-    queryKey: ["donationGoals", rescueEmail],
-    queryFn: () => base44.entities.DonationGoal.filter({ rescue_email: rescueEmail, is_active: true }, "-created_date", 10),
-    enabled: !!rescueEmail,
+    queryKey: ["donationGoals", resolvedEmail],
+    queryFn: () => base44.entities.DonationGoal.filter({ rescue_email: resolvedEmail, is_active: true }, "-created_date", 10),
+    enabled: !!resolvedEmail,
   });
 
   const [showDonationForm, setShowDonationForm] = useState(false);
@@ -88,7 +102,7 @@ export default function RescueProfile() {
     return searchMatch && speciesMatch && specialNeedsMatch && fosterMatch;
   });
 
-  if (!rescueEmail) {
+  if (!rescueEmail && !rescueName) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <div className="text-center">
@@ -676,7 +690,7 @@ export default function RescueProfile() {
         {/* Volunteer Modal */}
         {showVolunteerModal && (
           <VolunteerModal
-            rescueEmail={rescueEmail}
+            rescueEmail={resolvedEmail}
             rescueName={rescueData?.name}
             onClose={() => setShowVolunteerModal(false)}
           />
