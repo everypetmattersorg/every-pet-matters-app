@@ -28,7 +28,10 @@ export default function AdoptablePetsMap({ pets = [], shelterLocMap = {}, onPetS
     const seen = new Set();
     const result = [];
     for (const pet of pets) {
-      const { city, state } = getLocation(pet);
+      const loc = getLocation(pet);
+      const { city, state } = loc;
+      // Skip geocoding if we already have lat/lng from the shelter profile
+      if (loc.lat && loc.lng) continue;
       const key = [city, state].filter(Boolean).join(', ').toLowerCase();
       if (key && !seen.has(key)) { seen.add(key); result.push({ city, state }); }
     }
@@ -47,11 +50,13 @@ export default function AdoptablePetsMap({ pets = [], shelterLocMap = {}, onPetS
   const markers = useMemo(() => {
     const groups = {};
     for (const pet of pets) {
-      const { city, state } = getLocation(pet);
+      const loc = getLocation(pet);
+      const { city, state } = loc;
       const key = [city, state].filter(Boolean).join(', ').toLowerCase();
+      // Prefer lat/lng stored directly on the shelter (from rescue profile)
       const coords = (pet._lat && pet._lng)
         ? { lat: pet._lat, lng: pet._lng }
-        : coordsMap[key];
+        : (loc.lat && loc.lng ? { lat: loc.lat, lng: loc.lng } : coordsMap[key]);
       if (!coords) continue;
       if (!groups[key]) {
         groups[key] = { lat: coords.lat, lng: coords.lng, label: state ? `${city}, ${state}` : city, pets: [] };

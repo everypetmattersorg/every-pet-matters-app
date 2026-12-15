@@ -73,15 +73,20 @@ export default function Adopt() {
     staleTime: 10 * 60 * 1000,
   });
 
+  const { data: rescues = [] } = useQuery({
+    queryKey: ["rescues-map"],
+    queryFn: () => base44.entities.Rescue.list(),
+    staleTime: 10 * 60 * 1000,
+  });
+
   // Build name → shelter info lookup (location + contact) from all shelter sources
   const shelterLocMap = useMemo(() => {
-    // Build id → details lookup first
     const detailsById = {};
     for (const s of shelterDetails) {
       if (s.id) detailsById[s.id] = s;
     }
     const map = {};
-    // Index shelter_details by name (direct AdoptablePet entries)
+    // Index shelter_details by name
     for (const s of shelterDetails) {
       if (!s.shelter_name) continue;
       map[s.shelter_name.toLowerCase()] = {
@@ -90,7 +95,7 @@ export default function Adopt() {
         name: s.shelter_name,
       };
     }
-    // Index shelter_connections by shelter_name, joining city/state via shelter_details_id
+    // Index shelter_connections by shelter_name
     for (const c of shelterConnections) {
       const key = (c.shelter_name || '').toLowerCase();
       if (!key) continue;
@@ -103,12 +108,27 @@ export default function Adopt() {
       if (!map[key]) {
         map[key] = { city, state, email, phone, website, name: c.shelter_name };
       } else if (!map[key].city && city) {
-        // Backfill missing city/state if shelter_details entry lacked it
         map[key] = { ...map[key], city, state };
       }
     }
+    // Index rescues by name — includes city/state parsed from address, and lat/lng when available
+    for (const r of rescues) {
+      if (!r.name) continue;
+      const key = r.name.toLowerCase();
+      const city = r.city || '';
+      const state = r.state || '';
+      const lat = r.latitude || null;
+      const lng = r.longitude || null;
+      if (!map[key]) {
+        map[key] = { city, state, lat, lng, email: r.email || '', phone: r.phone || '', website: r.website || '', name: r.name };
+      } else {
+        // Backfill missing location from rescue profile
+        if (!map[key].city && city) map[key] = { ...map[key], city, state };
+        if (!map[key].lat && lat) map[key] = { ...map[key], lat, lng };
+      }
+    }
     return map;
-  }, [shelterDetails, shelterConnections]);
+  }, [shelterDetails, shelterConnections, rescues]);
 
   const isLoading = adoptableLoading || syncedLoading;
   const pets = [...adoptablePets, ...syncedPets].sort((a, b) => new Date(b.created_date) - new Date(a.created_date));
