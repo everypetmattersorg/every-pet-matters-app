@@ -145,15 +145,15 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
               <Heart className="w-3 h-3 mr-1" />
               adopt me
             </Button>
-            <button
-              className="flex-1"
+            <Button
+              variant="outline"
+              className="flex-1 text-xs h-8 rounded-full font-semibold"
+              style={{ borderColor: '#e8dfd6', color: '#6b7280' }}
               onClick={(e) => { e.stopPropagation(); setShowShareMenu(!showShareMenu); }}
             >
-              <Button variant="outline" className="w-full text-xs h-8 rounded-full font-semibold" style={{ borderColor: '#e8dfd6', color: '#6b7280' }}>
-                <Share2 className="w-3 h-3 mr-1" />
-                share
-              </Button>
-            </button>
+              <Share2 className="w-3 h-3 mr-1" />
+              share
+            </Button>
           </div>
         </CardContent>
       </Card>
