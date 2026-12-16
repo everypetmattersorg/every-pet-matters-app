@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import { createPageUrl } from "@/utils";
-import { base44 } from '@/api/supabaseClient';
-import { Heart, Home, Settings, PawPrint, Users, Store, ChevronDown, ScanSearch, Tag, BookOpen, Heart as HeartIcon, AlertCircle, Sparkles, Calendar, BarChart3, Zap, User, Menu, X } from "lucide-react";
+import { base44, supabase } from '@/api/supabaseClient';
+import { Heart, Home, Settings, PawPrint, Users, Store, ChevronDown, ScanSearch, Tag, BookOpen, Heart as HeartIcon, AlertCircle, Sparkles, Calendar, BarChart3, Zap, User, Menu, X, Dog } from "lucide-react";
 import Footer from "./components/Footer";
 import ChatBot from "./components/chatbot/ChatBot";
 import NotificationBell from "./components/notifications/NotificationBell";
@@ -18,6 +18,7 @@ export default function Layout({ children, currentPageName }) {
     document.title = 'every pet';
   }, []);
   const [user, setUser] = useState(null);
+  const [walkPrograms, setWalkPrograms] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const [lostFoundOpen, setLostFoundOpen] = useState(false);
   const [showSignup, setShowSignup] = useState(false);
@@ -30,8 +31,12 @@ export default function Layout({ children, currentPageName }) {
       try {
         const currentUser = await base44.auth.me();
         setUser(currentUser);
+        // Walk programs this person staffs (RLS returns only theirs; all for admins)
+        const { data } = await supabase.from('walk_programs').select('slug,name').order('name');
+        setWalkPrograms(data || []);
       } catch {
         setUser(null);
+        setWalkPrograms([]);
       }
     };
     fetchUser();
@@ -403,6 +408,20 @@ export default function Layout({ children, currentPageName }) {
                         </Link>
                       </>
                   }
+                    {walkPrograms.length > 0 &&
+                  <>
+                        <div className="border-t border-slate-100 my-1" />
+                        {walkPrograms.map(p =>
+                    <Link
+                      key={p.slug}
+                      to={`/WalkAdmin?program=${p.slug}`}
+                      onClick={() => setProfileOpen(false)}
+                      className={`flex items-center gap-2.5 px-4 py-2 text-sm transition-colors ${currentPageName === "WalkAdmin" ? "text-rose-600 bg-rose-50" : "text-slate-600 hover:bg-slate-50"}`}>
+                          <Dog className="w-4 h-4" /> {walkPrograms.length > 1 ? `Walk admin: ${p.name.replace(/\s+—.*$/, '')}` : 'Dog walk admin'}
+                        </Link>
+                    )}
+                      </>
+                  }
                     {user && user.role === "admin" &&
                   <>
                         <div className="border-t border-slate-100 my-1" />
@@ -505,6 +524,9 @@ export default function Layout({ children, currentPageName }) {
               {(user.role === "rescue" || user.role === "shelter" || user.role === "admin") && (
                 <Link to="/ShelterPortal" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><Store className="w-4 h-4" /> Rescue Center</Link>
               )}
+              {walkPrograms.map(p => (
+                <Link key={p.slug} to={`/WalkAdmin?program=${p.slug}`} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><Dog className="w-4 h-4" /> {walkPrograms.length > 1 ? `Walk admin: ${p.name.replace(/\s+—.*$/, '')}` : 'Dog walk admin'}</Link>
+              ))}
               {user.role === "admin" && (
                 <Link to="/AdminDashboard" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><BarChart3 className="w-4 h-4" /> Admin Dashboard</Link>
               )}

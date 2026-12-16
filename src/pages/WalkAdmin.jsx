@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { BRAND, DAY_NAMES, walksApi, fmtTime, fmtDate, hoursSummary } from '@/components/walks/walksApi';
 
@@ -21,7 +22,8 @@ function csvDownload(filename, rows) {
 }
 
 export default function WalkAdmin() {
-  const slug = new URLSearchParams(window.location.search).get('program') || 'snowflake-aco';
+  const { search } = useLocation();
+  const slug = new URLSearchParams(search).get('program') || 'snowflake-aco';
   const { isAuthenticated, navigateToLogin } = useAuth();
   const [tab, setTab] = useState('schedule');
   const [month, setMonth] = useState('');
@@ -30,7 +32,7 @@ export default function WalkAdmin() {
   const [busy, setBusy] = useState(false);
 
   const load = (m = month) => walksApi.admin(slug, m).then(d => { setData(d); setMonth(d.month); setError(''); }).catch(e => setError(e.message));
-  useEffect(() => { if (isAuthenticated) load(); }, [isAuthenticated]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (isAuthenticated) { setData(null); load(''); } }, [isAuthenticated, slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = async (action, payload, msg) => {
     setBusy(true);
