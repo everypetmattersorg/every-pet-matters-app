@@ -417,7 +417,7 @@ export default function Layout({ children, currentPageName }) {
                       to={`/WalkAdmin?program=${p.slug}`}
                       onClick={() => setProfileOpen(false)}
                       className={`flex items-center gap-2.5 px-4 py-2 text-sm transition-colors ${currentPageName === "WalkAdmin" ? "text-rose-600 bg-rose-50" : "text-slate-600 hover:bg-slate-50"}`}>
-                          <Dog className="w-4 h-4" /> {walkPrograms.length > 1 ? `Walk admin: ${p.name.replace(/\s+—.*$/, '')}` : 'Dog walk admin'}
+                          <Dog className="w-4 h-4" /> {walkPrograms.length > 1 ? `Walk admin: ${p.name}` : 'Dog walk admin'}
                         </Link>
                     )}
                       </>
@@ -525,7 +525,7 @@ export default function Layout({ children, currentPageName }) {
                 <Link to="/ShelterPortal" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><Store className="w-4 h-4" /> Rescue Center</Link>
               )}
               {walkPrograms.map(p => (
-                <Link key={p.slug} to={`/WalkAdmin?program=${p.slug}`} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><Dog className="w-4 h-4" /> {walkPrograms.length > 1 ? `Walk admin: ${p.name.replace(/\s+—.*$/, '')}` : 'Dog walk admin'}</Link>
+                <Link key={p.slug} to={`/WalkAdmin?program=${p.slug}`} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><Dog className="w-4 h-4" /> {walkPrograms.length > 1 ? `Walk admin: ${p.name}` : 'Dog walk admin'}</Link>
               ))}
               {user.role === "admin" && (
                 <Link to="/AdminDashboard" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><BarChart3 className="w-4 h-4" /> Admin Dashboard</Link>

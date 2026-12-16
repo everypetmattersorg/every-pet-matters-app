@@ -155,7 +155,7 @@ export default function WalkDogs() {
           <div className="flex items-center gap-2 mb-3 text-sm font-bold uppercase tracking-wide" style={{ color: BRAND.tan }}>
             <PawPrint className="w-4 h-4" /> Volunteer dog walking
           </div>
-          <h1 className="text-4xl sm:text-5xl font-black text-white leading-tight mb-4">{program.name.replace(/\s+—.*$/, '')}</h1>
+          <h1 className="text-4xl sm:text-5xl font-black text-white leading-tight mb-4">{program.name}</h1>
           <p className="text-xl text-white/85 mb-5">Pick a day, pick a time, and come walk a shelter dog. No account needed.</p>
           <div className="rounded-2xl p-4 mb-6" style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.18)' }}>
             <div className="flex items-center gap-2 text-white font-bold text-lg mb-2"><Clock className="w-5 h-5" /> Walking hours</div>

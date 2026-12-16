@@ -237,6 +237,7 @@ function HoursEditor({ schedule, onChange }) {
 
 function SettingsTab({ program, busy, act }) {
   const [f, setF] = useState({
+    name: program.name || '', place_name: program.place_name || '',
     memo: program.memo || '', address: program.address || '', waiver_text: program.waiver_text || '',
     notify_emails: (program.notify_emails || []).join(', '), admin_emails: (program.admin_emails || []).join(', '),
     booking_window_days: program.booking_window_days ?? 14,
@@ -265,6 +266,15 @@ function SettingsTab({ program, busy, act }) {
 
   return (
     <form onSubmit={save} className="space-y-5">
+      <section className={box}>
+        <h2 className={h} style={{ color: BRAND.green }}>Page title</h2>
+        <input required value={f.name} onChange={set('name')} className="w-full border rounded-lg px-3 py-2 text-lg font-bold" />
+        <label className="block text-sm font-semibold">Place name used in texts and emails
+          <span className="block font-normal text-stone-500">Reads as: "Reminder: dog walking at {f.place_name || f.name} tomorrow"</span>
+          <input value={f.place_name} onChange={set('place_name')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" />
+        </label>
+      </section>
+
       <section className={box}>
         <h2 className={h} style={{ color: BRAND.green }}>Note at the top of the page</h2>
         <p className="text-sm text-stone-500">Shown in a yellow box above everything else. Good for closures, what to wear, or where to check in. Leave it empty to hide it.</p>

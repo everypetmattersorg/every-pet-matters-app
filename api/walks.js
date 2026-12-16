@@ -76,6 +76,7 @@ function shortName(full) {
   if (!parts[0]) return 'A volunteer';
   return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
 }
+const placeName = (p) => p.place_name || p.name;
 const sessionHours = (s) => Math.round(((toMinutes(s.end) - toMinutes(s.start)) / 60) * 100) / 100;
 
 function normalizePhone(raw) {
@@ -146,7 +147,7 @@ const sessionsFor = (program, dateStr) => program.schedule?.[String(weekday(date
 
 function publicProgram(p) {
   return {
-    id: p.id, slug: p.slug, name: p.name, memo: p.memo, address: p.address, timezone: p.timezone,
+    id: p.id, slug: p.slug, name: p.name, place_name: placeName(p), memo: p.memo, address: p.address, timezone: p.timezone,
     schedule: p.schedule, booking_window_days: p.booking_window_days,
     waiver_text: p.waiver_text, waiver_version: p.waiver_version,
   };
@@ -280,7 +281,7 @@ async function book(req, body) {
   const first = name.split(/\s+/)[0];
   await Promise.all([
     sendEmail(email, `You're signed up to walk dogs — ${fmtDate(date)}`, [
-      `Hi ${first}, thank you for signing up to walk dogs at ${program.name.replace(/\s+—.*$/, '')}!`,
+      `Hi ${first}, thank you for signing up to walk dogs at ${placeName(program)}!`,
       `When: ${when}`,
       ...(program.address ? [`Where: ${program.address}`] : []),
       ...(program.memo ? [program.memo] : []),
@@ -365,7 +366,7 @@ async function runCron(req) {
       sb('GET', `walk_bookings?program_id=eq.${p.id}&walk_date=eq.${tomorrow}&status=eq.booked&reminder_sent_at=is.null&${sel}`),
       sb('GET', `walk_bookings?program_id=eq.${p.id}&walk_date=gte.${addDays(now.date, -2)}&walk_date=lte.${now.date}&status=eq.booked&followup_sent_at=is.null&${sel}`),
     ]);
-    const place = p.name.replace(/\s+—.*$/, '');
+    const place = placeName(p);
 
     for (const b of toRemind) {
       const v = b.walk_volunteers || {};
@@ -488,7 +489,7 @@ async function adminAction(req, body) {
   await requireAdmin(req, program);
   switch (body.action) {
     case 'admin_update_program': {
-      const allowed = ['memo', 'address', 'waiver_text', 'notify_emails', 'admin_emails', 'schedule', 'booking_window_days'];
+      const allowed = ['name', 'place_name', 'memo', 'address', 'waiver_text', 'notify_emails', 'admin_emails', 'schedule', 'booking_window_days'];
       const patch = Object.fromEntries(Object.entries(body.patch || {}).filter(([k]) => allowed.includes(k)));
       if (patch.waiver_text && patch.waiver_text !== program.waiver_text) patch.waiver_version = program.waiver_version + 1;
       if ('schedule' in patch) patch.schedule = cleanSchedule(patch.schedule, program.schedule);
@@ -497,6 +498,8 @@ async function adminAction(req, body) {
         if (!(n >= 1 && n <= 90)) throw new HttpError(400, 'Sign-up window must be 1–90 days.');
         patch.booking_window_days = n;
       }
+      if ('name' in patch) { patch.name = String(patch.name || '').trim().slice(0, 120); if (!patch.name) throw new HttpError(400, 'Page title is required.'); }
+      if ('place_name' in patch) patch.place_name = String(patch.place_name || '').trim().slice(0, 120) || null;
       if ('memo' in patch) patch.memo = String(patch.memo || '').trim().slice(0, 2000) || null;
       for (const k of ['notify_emails', 'admin_emails']) if (k in patch) patch[k] = (patch[k] || []).map(e => String(e).trim().toLowerCase()).filter(isEmail);
       patch.updated_date = new Date().toISOString();

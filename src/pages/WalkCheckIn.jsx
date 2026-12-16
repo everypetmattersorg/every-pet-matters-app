@@ -51,7 +51,7 @@ export default function WalkCheckIn() {
       <header className="px-4 py-6" style={{ background: BRAND.green }}>
         <div className="max-w-2xl mx-auto flex items-center gap-2 text-white">
           <PawPrint className="w-6 h-6" style={{ color: BRAND.tan }} />
-          <span className="text-xl font-black">{data?.program?.name?.replace(/\s+—.*$/, '') || 'Dog walking'}</span>
+          <span className="text-xl font-black">{data?.program?.name || 'Dog walking'}</span>
         </div>
       </header>
       <main className="max-w-2xl mx-auto px-4 pt-6 space-y-5">{children}</main>
