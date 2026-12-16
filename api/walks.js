@@ -459,7 +459,10 @@ async function adminData(program, query) {
 
 // ─── ShelterLuv ──────────────────────────────────────────────────────────────
 // Dogs in these statuses start hidden; staff can show them on the Dogs tab.
-const HOLD_STATUS = /quarantine|bite|isolation|medical|hold/i;
+// Stray hold dogs CAN be walked, so they are shown. (Walk dogs live only in
+// walk_dogs; the Adopt page and transfer search read the pets table, which is
+// filled separately from the shelter connection's adoptable statuses.)
+const HOLD_STATUS = /quarantine|bite|isolation|medical|(?<!stray\s)hold/i;
 
 async function shelterLuvKey(program) {
   const [secret] = await sb('GET', `walk_program_secrets?program_id=eq.${program.id}&select=shelterluv_api_key`);
