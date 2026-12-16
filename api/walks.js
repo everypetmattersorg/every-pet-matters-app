@@ -455,6 +455,34 @@ async function syncShelterLuv(program) {
   return { ok: true, dogs: rows.length };
 }
 
+// Validate the hours editor's output. Existing session keys are kept so booked
+// walks still line up; new sessions get a key from their start time.
+function cleanSchedule(input, previous) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'Walk hours are invalid.');
+  const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const out = {};
+  for (const [day, sessions] of Object.entries(input)) {
+    if (!/^[0-6]$/.test(day)) throw new HttpError(400, 'Walk hours are invalid.');
+    if (!Array.isArray(sessions) || !sessions.length) continue;
+    const prevKeys = new Set((previous?.[day] || []).map(s => s.key));
+    const used = new Set();
+    out[day] = sessions.map(s => {
+      const label = String(s.label || '').trim().slice(0, 40);
+      const start = String(s.start || '').slice(0, 5);
+      const end = String(s.end || '').slice(0, 5);
+      if (!label || !hhmm.test(start) || !hhmm.test(end)) throw new HttpError(400, 'Every walk time needs a name, a start, and an end.');
+      if (end <= start) throw new HttpError(400, `"${label}" ends before it starts.`);
+      const cap = s.capacity === null || s.capacity === '' || s.capacity === undefined ? null : Math.round(Number(s.capacity));
+      if (cap !== null && !(cap >= 1 && cap <= 50)) throw new HttpError(400, 'Walkers max must be 1–50, or empty for no limit.');
+      let key = prevKeys.has(s.key) && !used.has(s.key) ? s.key : `s${start.replace(':', '')}`;
+      while (used.has(key)) key += 'x';
+      used.add(key);
+      return { key, label, start, end, capacity: cap };
+    }).sort((a, b) => (a.start < b.start ? -1 : 1));
+  }
+  return out;
+}
+
 async function adminAction(req, body) {
   const program = await getProgram(body.program);
   await requireAdmin(req, program);
@@ -463,6 +491,13 @@ async function adminAction(req, body) {
       const allowed = ['memo', 'address', 'waiver_text', 'notify_emails', 'admin_emails', 'schedule', 'booking_window_days'];
       const patch = Object.fromEntries(Object.entries(body.patch || {}).filter(([k]) => allowed.includes(k)));
       if (patch.waiver_text && patch.waiver_text !== program.waiver_text) patch.waiver_version = program.waiver_version + 1;
+      if ('schedule' in patch) patch.schedule = cleanSchedule(patch.schedule, program.schedule);
+      if ('booking_window_days' in patch) {
+        const n = Math.round(Number(patch.booking_window_days));
+        if (!(n >= 1 && n <= 90)) throw new HttpError(400, 'Sign-up window must be 1–90 days.');
+        patch.booking_window_days = n;
+      }
+      if ('memo' in patch) patch.memo = String(patch.memo || '').trim().slice(0, 2000) || null;
       for (const k of ['notify_emails', 'admin_emails']) if (k in patch) patch[k] = (patch[k] || []).map(e => String(e).trim().toLowerCase()).filter(isEmail);
       patch.updated_date = new Date().toISOString();
       await sb('PATCH', `walk_programs?id=eq.${program.id}`, patch, 'return=minimal');

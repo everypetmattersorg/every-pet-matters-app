@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Plus, RefreshCw } from 'lucide-react';
+import { Download, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/AuthContext';
-import { BRAND, walksApi, fmtTime, fmtDate } from '@/components/walks/walksApi';
+import { BRAND, DAY_NAMES, walksApi, fmtTime, fmtDate, hoursSummary } from '@/components/walks/walksApi';
 
 const TABS = [
   { key: 'schedule', label: 'Who is coming' },
   { key: 'hours', label: 'Volunteer hours' },
   { key: 'dogs', label: 'Dogs' },
-  { key: 'settings', label: 'Note & waiver' },
+  { key: 'settings', label: 'Note, hours & waiver' },
 ];
 const STATUS_LABEL = { booked: 'Booked', completed: 'Walked', cancelled: 'Cancelled', no_show: 'No-show' };
 
@@ -179,26 +179,125 @@ function DogsTab({ data, busy, act }) {
   );
 }
 
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first
+const newSession = () => ({ key: '', label: 'Morning', start: '09:00', end: '11:00', capacity: 4 });
+
+function HoursEditor({ schedule, onChange }) {
+  const update = (day, idx, patch) => {
+    const list = [...(schedule[day] || [])];
+    list[idx] = { ...list[idx], ...patch };
+    onChange({ ...schedule, [day]: list });
+  };
+  const remove = (day, idx) => {
+    const list = (schedule[day] || []).filter((_, i) => i !== idx);
+    const next = { ...schedule, [day]: list };
+    if (!list.length) delete next[day];
+    onChange(next);
+  };
+  const add = (day) => onChange({ ...schedule, [day]: [...(schedule[day] || []), newSession()] });
+
+  return (
+    <div className="divide-y border rounded-xl">
+      {DAY_ORDER.map(d => {
+        const sessions = schedule[String(d)] || [];
+        return (
+          <div key={d} className="p-3 flex flex-col sm:flex-row gap-3">
+            <div className="sm:w-28 font-bold pt-2" style={{ color: BRAND.green }}>{DAY_NAMES[d]}</div>
+            <div className="flex-1 space-y-2">
+              {sessions.length === 0 && <div className="text-stone-400 pt-2">Closed for walks</div>}
+              {sessions.map((s, i) => (
+                <div key={i} className="flex flex-wrap items-end gap-2">
+                  <label className="text-xs font-semibold text-stone-500">Name
+                    <input value={s.label} onChange={e => update(String(d), i, { label: e.target.value })} className="block w-32 border rounded-lg px-2 py-1.5 text-sm text-stone-900 font-normal" />
+                  </label>
+                  <label className="text-xs font-semibold text-stone-500">From
+                    <input type="time" step="900" value={s.start} onChange={e => update(String(d), i, { start: e.target.value })} className="block border rounded-lg px-2 py-1.5 text-sm text-stone-900 font-normal" />
+                  </label>
+                  <label className="text-xs font-semibold text-stone-500">To
+                    <input type="time" step="900" value={s.end} onChange={e => update(String(d), i, { end: e.target.value })} className="block border rounded-lg px-2 py-1.5 text-sm text-stone-900 font-normal" />
+                  </label>
+                  <label className="text-xs font-semibold text-stone-500">Walkers max
+                    <input type="number" min="1" max="50" value={s.capacity ?? ''} placeholder="No limit" onChange={e => update(String(d), i, { capacity: e.target.value ? Number(e.target.value) : null })} className="block w-24 border rounded-lg px-2 py-1.5 text-sm text-stone-900 font-normal" />
+                  </label>
+                  <button type="button" onClick={() => remove(String(d), i)} className="p-2 rounded-lg text-red-700 hover:bg-red-50" aria-label="Remove this time"><Trash2 className="w-4 h-4" /></button>
+                </div>
+              ))}
+              <button type="button" onClick={() => add(String(d))} className="inline-flex items-center gap-1 text-sm font-bold" style={{ color: BRAND.orange }}>
+                <Plus className="w-4 h-4" /> Add a time
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function SettingsTab({ program, busy, act }) {
   const [f, setF] = useState({
     memo: program.memo || '', address: program.address || '', waiver_text: program.waiver_text || '',
     notify_emails: (program.notify_emails || []).join(', '), admin_emails: (program.admin_emails || []).join(', '),
+    booking_window_days: program.booking_window_days ?? 14,
   });
+  const [schedule, setSchedule] = useState(() => JSON.parse(JSON.stringify(program.schedule || {})));
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const split = (s) => s.split(/[\s,;]+/).filter(Boolean);
+  const summary = hoursSummary(schedule);
+  const box = 'bg-white rounded-2xl border p-5 space-y-3';
+  const h = 'text-xl font-black';
+
+  const save = (e) => {
+    e.preventDefault();
+    for (const sessions of Object.values(schedule)) for (const s of sessions) {
+      if (!s.label?.trim() || !s.start || !s.end) return toast.error('Every walk time needs a name, a start, and an end.');
+      if (s.end <= s.start) return toast.error(`"${s.label}" ends before it starts.`);
+    }
+    act('admin_update_program', {
+      patch: {
+        ...f,
+        booking_window_days: Number(f.booking_window_days),
+        notify_emails: split(f.notify_emails), admin_emails: split(f.admin_emails), schedule,
+      },
+    }, 'Saved. The public page is updated.');
+  };
+
   return (
-    <form
-      onSubmit={e => { e.preventDefault(); act('admin_update_program', { patch: { ...f, notify_emails: split(f.notify_emails), admin_emails: split(f.admin_emails) } }, 'Saved'); }}
-      className="bg-white rounded-2xl border p-5 space-y-4"
-    >
-      <label className="block font-semibold">Note at the top of the page<textarea rows={3} value={f.memo} onChange={set('memo')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
-      <label className="block font-semibold">Address<input value={f.address} onChange={set('address')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
-      <label className="block font-semibold">Email staff when someone signs up (comma separated)<input value={f.notify_emails} onChange={set('notify_emails')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
-      <label className="block font-semibold">Staff who can use this page (their login emails)<input value={f.admin_emails} onChange={set('admin_emails')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
-      <label className="block font-semibold">Waiver text <span className="font-normal text-stone-500">(changing it makes the next sign-up record the new version, v{program.waiver_version + 1})</span>
-        <textarea rows={12} value={f.waiver_text} onChange={set('waiver_text')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal font-mono text-sm" />
-      </label>
-      <button disabled={busy} className="px-6 py-3 rounded-full font-bold text-white" style={{ background: BRAND.orange }}>Save</button>
+    <form onSubmit={save} className="space-y-5">
+      <section className={box}>
+        <h2 className={h} style={{ color: BRAND.green }}>Note at the top of the page</h2>
+        <p className="text-sm text-stone-500">Shown in a yellow box above everything else. Good for closures, what to wear, or where to check in. Leave it empty to hide it.</p>
+        <textarea rows={3} value={f.memo} onChange={set('memo')} className="w-full border rounded-lg px-3 py-2" />
+      </section>
+
+      <section className={box}>
+        <h2 className={h} style={{ color: BRAND.green }}>Walk hours</h2>
+        <p className="text-sm text-stone-500">Volunteers can only sign up for these times. Changing hours doesn't affect walks people already booked.</p>
+        <HoursEditor schedule={schedule} onChange={setSchedule} />
+        <div className="text-sm rounded-lg p-3" style={{ background: BRAND.cream }}>
+          <span className="font-bold">Shows on the page as: </span>
+          {summary.length ? summary.map(s => `${s.days} ${s.text}`).join(' · ') : 'No walk hours (nobody can sign up)'}
+        </div>
+        <label className="block text-sm font-semibold">How many days ahead people can sign up
+          <input type="number" min="1" max="90" value={f.booking_window_days} onChange={set('booking_window_days')} className="block mt-1 w-24 border rounded-lg px-3 py-2 font-normal" />
+        </label>
+      </section>
+
+      <section className={box}>
+        <h2 className={h} style={{ color: BRAND.green }}>Location & staff</h2>
+        <label className="block font-semibold">Address<input value={f.address} onChange={set('address')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+        <label className="block font-semibold">Email staff when someone signs up (comma separated)<input value={f.notify_emails} onChange={set('notify_emails')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+        <label className="block font-semibold">Staff who can use this page (their login emails)<input value={f.admin_emails} onChange={set('admin_emails')} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+      </section>
+
+      <section className={box}>
+        <h2 className={h} style={{ color: BRAND.green }}>Waiver</h2>
+        <p className="text-sm text-stone-500">If you change it, sign-ups after that record the new version (v{program.waiver_version + 1}).</p>
+        <textarea rows={12} value={f.waiver_text} onChange={set('waiver_text')} className="w-full border rounded-lg px-3 py-2 font-mono text-sm" />
+      </section>
+
+      <div className="sticky bottom-4">
+        <button disabled={busy} className="px-8 py-3 rounded-full font-bold text-white shadow-lg" style={{ background: BRAND.orange }}>{busy ? 'Saving…' : 'Save changes'}</button>
+      </div>
     </form>
   );
 }
