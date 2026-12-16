@@ -162,8 +162,8 @@ async function publicData(program) {
   const from = weekAgo < mStart ? weekAgo : mStart;
 
   const [dogs, bookings] = await Promise.all([
-    sb('GET', `walk_dogs?program_id=eq.${program.id}&active=eq.true&select=id,name,photo_url,notes&order=sort_order.asc,name.asc`),
-    sb('GET', `walk_bookings?program_id=eq.${program.id}&walk_date=gte.${from}&walk_date=lte.${end}&status=neq.cancelled&select=walk_date,session_key,status,dog_ids,hours,start_time,end_time,walk_volunteers(name)`),
+    sb('GET', `walk_dogs?program_id=eq.${program.id}&active=eq.true&select=id,name,photo_url,notes,breed,sex,age_text,size&order=sort_order.asc,name.asc`),
+    sb('GET', `walk_bookings?program_id=eq.${program.id}&walk_date=gte.${from}&walk_date=lte.${end}&status=neq.cancelled&select=walk_date,session_key,status,dog_ids,requested_dog_ids,hours,start_time,end_time,walk_volunteers(name)`),
   ]);
 
   const dogName = Object.fromEntries(dogs.map(d => [d.id, d.name]));
@@ -178,9 +178,13 @@ async function publicData(program) {
     for (const s of sessionsFor(program, date)) {
       if (i === 0 && toMinutes(s.end) <= now.minutes) continue; // already over
       const here = bookings.filter(b => b.walk_date === date && b.session_key === s.key);
+      const picks = {};
+      for (const b of here) for (const id of b.requested_dog_ids || []) if (dogName[id]) picks[id] = (picks[id] || 0) + 1;
       sessions.push({
         date, key: s.key, label: s.label, start: s.start, end: s.end, capacity: s.capacity ?? null,
-        booked: here.length, walkers: here.map(b => shortName(b.walk_volunteers?.name)),
+        booked: here.length,
+        walkers: here.map(b => ({ name: shortName(b.walk_volunteers?.name), dogs: (b.requested_dog_ids || []).map(id => dogName[id]).filter(Boolean) })),
+        picks,
       });
     }
   }
@@ -248,6 +252,11 @@ async function book(req, body) {
     if (taken.length >= session.capacity) throw new HttpError(409, 'Sorry, that time just filled up. Please pick another time.');
   }
 
+  const activeDogs = await sb('GET', `walk_dogs?program_id=eq.${program.id}&active=eq.true&select=id,name`);
+  const dogById = Object.fromEntries(activeDogs.map(d => [d.id, d.name]));
+  const requested = [...new Set(Array.isArray(body.requested_dog_ids) ? body.requested_dog_ids : [])].filter(id => dogById[id]).slice(0, 10);
+  const requestedNames = requested.map(id => dogById[id]);
+
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || null;
   const volunteerFields = {
     name, email, sms_opt_in: wantsText && !!phone,
@@ -270,6 +279,7 @@ async function book(req, body) {
     [booking] = await sb('POST', 'walk_bookings', {
       program_id: program.id, volunteer_id: volunteerId, walk_date: date,
       session_key: session.key, start_time: session.start, end_time: session.end,
+      requested_dog_ids: requested,
     }, 'return=representation');
   } catch (e) {
     if (e.status === 409) throw new HttpError(409, 'You are already signed up for that time.');
@@ -283,6 +293,7 @@ async function book(req, body) {
     sendEmail(email, `You're signed up to walk dogs — ${fmtDate(date)}`, [
       `Hi ${first}, thank you for signing up to walk dogs at ${placeName(program)}!`,
       `When: ${when}`,
+      ...(requestedNames.length ? [`Dogs you'd like to walk: ${requestedNames.join(', ')}. Staff will do their best, but a dog may be adopted or unavailable that day.`] : []),
       ...(program.address ? [`Where: ${program.address}`] : []),
       ...(program.memo ? [program.memo] : []),
       `Can't make it? Use the button below to cancel. After your walk, use the same link to tell us which dogs you walked.`,
@@ -293,11 +304,12 @@ async function book(req, body) {
     sendEmail(program.notify_emails, `New dog walker: ${name} — ${fmtDate(date)} ${session.label}`, [
       `${name} signed up for ${when}.`,
       `Email: ${email}${phone ? ` · Phone: ${phone}` : ''}`,
+      ...(requestedNames.length ? [`Would like to walk: ${requestedNames.join(', ')}`] : []),
       `Waiver signed as "${signature}".`,
     ]),
   ]);
 
-  return { ok: true, token: booking.token, when };
+  return { ok: true, token: booking.token, when, dogs: requestedNames };
 }
 
 async function checkin(body) {
@@ -336,14 +348,15 @@ async function bookingView(token) {
   const b = await bookingByToken(token);
   const p = b.walk_programs;
   const now = localNow(p.timezone);
-  const dogs = await sb('GET', `walk_dogs?program_id=eq.${b.program_id}&or=(active.eq.true,id.in.(${(b.dog_ids || []).join(',') || '00000000-0000-0000-0000-000000000000'}))&select=id,name,photo_url&order=sort_order.asc,name.asc`);
+  const keepIds = [...(b.dog_ids || []), ...(b.requested_dog_ids || [])];
+  const dogs = await sb('GET', `walk_dogs?program_id=eq.${b.program_id}&or=(active.eq.true,id.in.(${keepIds.join(',') || '00000000-0000-0000-0000-000000000000'}))&select=id,name,photo_url&order=sort_order.asc,name.asc`);
   const session = sessionsFor(p, b.walk_date).find(s => s.key === b.session_key);
   return {
     program: { slug: p.slug, name: p.name, address: p.address, memo: p.memo },
     booking: {
       walk_date: b.walk_date, session_key: b.session_key, label: session?.label || '',
       start: b.start_time.slice(0, 5), end: b.end_time.slice(0, 5), status: b.status,
-      dog_ids: b.dog_ids, dogs_other: b.dogs_other, hours: b.hours,
+      dog_ids: b.dog_ids, requested_dog_ids: b.requested_dog_ids || [], dogs_other: b.dogs_other, hours: b.hours,
       default_hours: sessionHours({ start: b.start_time, end: b.end_time }),
       can_check_in: b.walk_date <= now.date && b.status !== 'cancelled',
       can_cancel: b.status === 'booked' && (b.walk_date > now.date || (b.walk_date === now.date && toMinutes(b.start_time) > now.minutes)),
@@ -391,7 +404,11 @@ async function runCron(req) {
       ]);
       await sb('PATCH', `walk_bookings?id=eq.${b.id}`, { followup_sent_at: new Date().toISOString() }, 'return=minimal');
     }
-    out.push({ program: p.slug, reminders: toRemind.length, followups: toFollow.length });
+    let shelterluv = null;
+    if (await shelterLuvKey(p)) {
+      try { shelterluv = await syncShelterLuv(p); } catch (e) { shelterluv = { error: e.message }; }
+    }
+    out.push({ program: p.slug, reminders: toRemind.length, followups: toFollow.length, shelterluv });
   }
   return { ok: true, programs: out };
 }
@@ -416,10 +433,11 @@ async function adminData(program, query) {
   const from = `${month}-01`;
   const to = addDays(addDays(from, 32).slice(0, 7) + '-01', -1);
   const upcomingTo = addDays(now.date, program.booking_window_days);
-  const [dogs, volunteers, bookings] = await Promise.all([
+  const [dogs, volunteers, bookings, secrets] = await Promise.all([
     sb('GET', `walk_dogs?program_id=eq.${program.id}&select=*&order=active.desc,sort_order.asc,name.asc`),
     sb('GET', `walk_volunteers?program_id=eq.${program.id}&select=id,name,email,phone,sms_opt_in,waiver_accepted_at,waiver_version,waiver_signature,created_date&order=name.asc`),
-    sb('GET', `walk_bookings?program_id=eq.${program.id}&or=(and(walk_date.gte.${from},walk_date.lte.${to}),and(walk_date.gte.${now.date},walk_date.lte.${upcomingTo}))&select=id,volunteer_id,walk_date,session_key,start_time,end_time,status,dog_ids,dogs_other,hours,checked_in_at&order=walk_date.asc,start_time.asc`),
+    sb('GET', `walk_bookings?program_id=eq.${program.id}&or=(and(walk_date.gte.${from},walk_date.lte.${to}),and(walk_date.gte.${now.date},walk_date.lte.${upcomingTo}))&select=id,volunteer_id,walk_date,session_key,start_time,end_time,status,dog_ids,requested_dog_ids,dogs_other,hours,checked_in_at&order=walk_date.asc,start_time.asc`),
+    sb('GET', `walk_program_secrets?program_id=eq.${program.id}&select=shelterluv_api_key`),
   ]);
   const hoursBy = {};
   for (const b of bookings) {
@@ -430,30 +448,94 @@ async function adminData(program, query) {
   return {
     program, today: now.date, month, dogs, volunteers: volunteers.map(v => ({ ...v, month: hoursBy[v.id] || { walks: 0, hours: 0, dogs: 0 } })),
     bookings,
+    shelterluv: {
+      connected: !!(secrets[0]?.shelterluv_api_key || program.shelter_connection_id),
+      own_key: !!secrets[0]?.shelterluv_api_key,
+      key_hint: secrets[0]?.shelterluv_api_key ? `…${secrets[0].shelterluv_api_key.slice(-4)}` : null,
+      synced_at: program.shelterluv_synced_at, dog_count: program.shelterluv_dog_count, error: program.shelterluv_error,
+    },
   };
 }
 
-async function syncShelterLuv(program) {
-  if (!program.shelter_connection_id) throw new HttpError(400, 'No ShelterLuv connection is linked to this program yet.');
-  const [conn] = await sb('GET', `shelter_connections?id=eq.${program.shelter_connection_id}&select=api_key`);
-  if (!conn?.api_key) throw new HttpError(400, 'The linked ShelterLuv connection has no API key.');
-  const animals = [];
-  for (let offset = 0; offset < 2000; offset += 100) {
-    const r = await fetch(`https://www.shelterluv.com/api/v1/animals?status_type=in%20custody&offset=${offset}&limit=100`, { headers: { 'X-Api-Key': conn.api_key } });
-    if (!r.ok) throw new HttpError(502, `ShelterLuv said ${r.status}`);
-    const d = await r.json();
-    animals.push(...(d.animals || []));
-    if (!d.has_more) break;
+// ─── ShelterLuv ──────────────────────────────────────────────────────────────
+// Dogs in these statuses start hidden; staff can show them on the Dogs tab.
+const HOLD_STATUS = /quarantine|bite|isolation|medical|hold/i;
+
+async function shelterLuvKey(program) {
+  const [secret] = await sb('GET', `walk_program_secrets?program_id=eq.${program.id}&select=shelterluv_api_key`);
+  if (secret?.shelterluv_api_key) return secret.shelterluv_api_key;
+  if (program.shelter_connection_id) {
+    const [conn] = await sb('GET', `shelter_connections?id=eq.${program.shelter_connection_id}&select=api_key`);
+    if (conn?.api_key) return conn.api_key;
   }
-  const dogs = animals.filter(a => String(a.Type || '').toLowerCase() === 'dog');
-  const rows = dogs.map(a => ({
-    program_id: program.id, shelterluv_id: String(a['Internal-ID'] || a.ID), name: a.Name || 'Unnamed',
-    photo_url: a.CoverPhoto || a.Photos?.[0] || null, active: true,
-  }));
-  if (rows.length) await sb('POST', 'walk_dogs?on_conflict=program_id,shelterluv_id', rows, 'resolution=merge-duplicates,return=minimal');
-  const ids = rows.map(r => `"${r.shelterluv_id}"`).join(',');
-  await sb('PATCH', `walk_dogs?program_id=eq.${program.id}&shelterluv_id=not.is.null${ids ? `&shelterluv_id=not.in.(${ids})` : ''}`, { active: false }, 'return=minimal');
-  return { ok: true, dogs: rows.length };
+  return null;
+}
+
+async function fetchShelterLuv(apiKey, offset, limit) {
+  const r = await fetch(`https://www.shelterluv.com/api/v1/animals?status_type=in%20custody&offset=${offset}&limit=${limit}`, { headers: { 'X-Api-Key': apiKey } });
+  if (r.status === 401 || r.status === 403) throw new HttpError(400, 'ShelterLuv did not accept that API key. Please check it and try again.');
+  if (!r.ok) throw new HttpError(502, `ShelterLuv is not answering right now (error ${r.status}). Please try again later.`);
+  return r.json();
+}
+
+function ageText(months) {
+  const m = Number(months);
+  if (!Number.isFinite(m) || m <= 0) return null;
+  if (m < 12) return `${m} mo`;
+  const y = Math.floor(m / 12);
+  return `${y} yr${y === 1 ? '' : 's'}`;
+}
+
+async function syncShelterLuv(program) {
+  const apiKey = await shelterLuvKey(program);
+  if (!apiKey) throw new HttpError(400, 'Add your ShelterLuv API key first.');
+  try {
+    const animals = [];
+    for (let offset = 0; offset < 3000; offset += 100) {
+      const d = await fetchShelterLuv(apiKey, offset, 100);
+      animals.push(...(d.animals || []));
+      if (!d.has_more || !(d.animals || []).length) break;
+    }
+    const dogs = animals.filter(a => String(a.Type || '').toLowerCase() === 'dog');
+    const existing = await sb('GET', `walk_dogs?program_id=eq.${program.id}&shelterluv_id=not.is.null&select=shelterluv_id,shelterluv_status`);
+    const prev = Object.fromEntries(existing.map(d => [d.shelterluv_id, d.shelterluv_status]));
+
+    const base = (a) => ({
+      program_id: program.id,
+      shelterluv_id: String(a['Internal-ID'] || a.ID),
+      name: String(a.Name || 'Unnamed').trim(),
+      photo_url: a.CoverPhoto || (Array.isArray(a.Photos) ? a.Photos[0] : null) || null,
+      breed: [a.Breed, a.SecondaryBreed].filter(Boolean).join(' / ') || null,
+      sex: a.Sex || null,
+      age_text: ageText(a.Age),
+      size: a.Size || null,
+      shelterluv_status: String(a.Status || '').trim() || null,
+    });
+    // New dogs (and dogs back in custody) get active set; staff's show/hide choice is kept for the rest.
+    const withActive = [];
+    const keepActive = [];
+    for (const a of dogs) {
+      const row = base(a);
+      if (!(row.shelterluv_id in prev) || prev[row.shelterluv_id] === 'Not in custody') {
+        withActive.push({ ...row, active: !HOLD_STATUS.test(row.shelterluv_status || '') });
+      } else {
+        keepActive.push(row);
+      }
+    }
+    const upsert = (rows) => rows.length && sb('POST', 'walk_dogs?on_conflict=program_id,shelterluv_id', rows, 'resolution=merge-duplicates,return=minimal');
+    await upsert(withActive);
+    await upsert(keepActive);
+
+    const ids = dogs.map(a => `"${String(a['Internal-ID'] || a.ID).replace(/"/g, '')}"`).join(',');
+    await sb('PATCH', `walk_dogs?program_id=eq.${program.id}&shelterluv_id=not.is.null${ids ? `&shelterluv_id=not.in.(${ids})` : ''}`,
+      { active: false, shelterluv_status: 'Not in custody' }, 'return=minimal');
+    await sb('PATCH', `walk_programs?id=eq.${program.id}`,
+      { shelterluv_synced_at: new Date().toISOString(), shelterluv_dog_count: dogs.length, shelterluv_error: null }, 'return=minimal');
+    return { ok: true, dogs: dogs.length, new_dogs: withActive.filter(r => !(r.shelterluv_id in prev)).length };
+  } catch (e) {
+    await sb('PATCH', `walk_programs?id=eq.${program.id}`, { shelterluv_error: String(e.message).slice(0, 300) }, 'return=minimal').catch(() => {});
+    throw e;
+  }
 }
 
 // Validate the hours editor's output. Existing session keys are kept so booked
@@ -521,6 +603,18 @@ async function adminAction(req, body) {
     }
     case 'admin_sync_shelterluv':
       return syncShelterLuv(program);
+    case 'admin_set_shelterluv_key': {
+      const key = String(body.api_key || '').trim();
+      if (key.length < 10 || /\s/.test(key)) throw new HttpError(400, 'That does not look like a ShelterLuv API key.');
+      await fetchShelterLuv(key, 0, 1); // throws a friendly error if the key is wrong
+      await sb('POST', 'walk_program_secrets?on_conflict=program_id',
+        { program_id: program.id, shelterluv_api_key: key, updated_date: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
+      return syncShelterLuv(program);
+    }
+    case 'admin_remove_shelterluv_key':
+      await sb('DELETE', `walk_program_secrets?program_id=eq.${program.id}`, undefined, 'return=minimal');
+      await sb('PATCH', `walk_programs?id=eq.${program.id}`, { shelterluv_error: null }, 'return=minimal');
+      return { ok: true };
     default:
       throw new HttpError(400, 'Unknown action');
   }

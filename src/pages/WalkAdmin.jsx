@@ -40,7 +40,8 @@ export default function WalkAdmin() {
       const r = await walksApi.adminAction(slug, action, payload);
       toast.success(typeof msg === 'function' ? msg(r) : msg);
       await load();
-    } catch (e) { toast.error(e.message); }
+      return true;
+    } catch (e) { toast.error(e.message); return false; }
     finally { setBusy(false); }
   };
 
@@ -77,7 +78,7 @@ export default function WalkAdmin() {
       {tab === 'schedule' && (
         <div className="bg-white rounded-2xl border overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-stone-50 text-left"><tr>{['Date', 'Time', 'Volunteer', 'Contact', 'Dogs walked', 'Hours', 'Status'].map(h => <th key={h} className="p-3">{h}</th>)}</tr></thead>
+            <thead className="bg-stone-50 text-left"><tr>{['Date', 'Time', 'Volunteer', 'Contact', 'Dogs', 'Hours', 'Status'].map(h => <th key={h} className="p-3">{h}</th>)}</tr></thead>
             <tbody>
               {[...data.bookings].filter(b => b.walk_date >= today || b.walk_date.startsWith(month)).sort((a, b) => (a.walk_date + a.start_time > b.walk_date + b.start_time ? -1 : 1)).map(b => {
                 const v = vName[b.volunteer_id] || {};
@@ -87,7 +88,12 @@ export default function WalkAdmin() {
                     <td className="p-3 whitespace-nowrap">{fmtTime(b.start_time.slice(0, 5))}–{fmtTime(b.end_time.slice(0, 5))}</td>
                     <td className="p-3">{v.name}</td>
                     <td className="p-3 text-stone-600">{v.phone && <div>{v.phone}{v.sms_opt_in ? ' (texts ok)' : ''}</div>}<div>{v.email}</div></td>
-                    <td className="p-3">{[...(b.dog_ids || []).map(id => dogName[id]), b.dogs_other].filter(Boolean).join(', ') || <span className="text-stone-400">—</span>}</td>
+                    <td className="p-3">
+                      {(b.requested_dog_ids || []).length > 0 && <div className="text-stone-500">Wants: {b.requested_dog_ids.map(id => dogName[id]).filter(Boolean).join(', ')}</div>}
+                      {(b.dog_ids?.length || b.dogs_other)
+                        ? <div>Walked: {[...(b.dog_ids || []).map(id => dogName[id]), b.dogs_other].filter(Boolean).join(', ')}</div>
+                        : !(b.requested_dog_ids || []).length && <span className="text-stone-400">—</span>}
+                    </td>
                     <td className="p-3">{b.hours ?? '—'}</td>
                     <td className="p-3">
                       <select value={b.status} disabled={busy} onChange={e => act('admin_set_booking_status', { booking_id: b.id, status: e.target.value }, 'Updated')} className="border rounded-lg px-2 py-1">
@@ -144,38 +150,88 @@ export default function WalkAdmin() {
   );
 }
 
+function ShelterLuvBox({ data, busy, act }) {
+  const sl = data.shelterluv || {};
+  const [key, setKey] = useState('');
+  const [editing, setEditing] = useState(false);
+  const showForm = !sl.connected || editing;
+  const synced = sl.synced_at ? new Date(sl.synced_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
+  return (
+    <div className="bg-white rounded-2xl border p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="font-bold text-lg" style={{ color: BRAND.green }}>ShelterLuv</div>
+          {sl.connected ? (
+            <div className="text-sm text-stone-600">
+              Connected{sl.key_hint ? ` (key ending ${sl.key_hint.slice(1)})` : ' through the shelter connection'}.
+              {synced ? ` Last pulled ${synced}, ${sl.dog_count ?? 0} dogs.` : ' Not pulled yet.'} Dogs refresh every afternoon on their own.
+            </div>
+          ) : (
+            <div className="text-sm text-stone-600">Paste your ShelterLuv API key to fill in the dogs automatically. Find it in ShelterLuv under Settings → Integrations → API Key.</div>
+          )}
+          {sl.error && <div className="text-sm font-semibold mt-1" style={{ color: '#b91c1c' }}>Last pull failed: {sl.error}</div>}
+        </div>
+        {sl.connected && (
+          <div className="flex flex-wrap gap-2">
+            <button disabled={busy} onClick={() => act('admin_sync_shelterluv', {}, r => `Pulled ${r.dogs} dogs from ShelterLuv${r.new_dogs ? ` (${r.new_dogs} new)` : ''}`)} className="inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold text-white" style={{ background: BRAND.green }}>
+              <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} /> Pull dogs now
+            </button>
+            {sl.own_key && !editing && <button disabled={busy} onClick={() => setEditing(true)} className="px-4 py-2 rounded-full font-bold border" style={{ color: BRAND.green }}>Change key</button>}
+            {sl.own_key && <button disabled={busy} onClick={() => window.confirm('Disconnect ShelterLuv? Dogs already listed stay until you hide them.') && act('admin_remove_shelterluv_key', {}, 'ShelterLuv disconnected')} className="px-4 py-2 rounded-full font-bold border text-red-700">Disconnect</button>}
+          </div>
+        )}
+      </div>
+      {showForm && (
+        <form
+          onSubmit={async e => {
+            e.preventDefault();
+            const ok = await act('admin_set_shelterluv_key', { api_key: key }, r => `Connected! Pulled ${r.dogs} dogs from ShelterLuv`);
+            if (ok) { setKey(''); setEditing(false); }
+          }}
+          className="flex flex-wrap gap-2 items-end"
+        >
+          <label className="text-sm font-semibold flex-1 min-w-[240px]">ShelterLuv API key
+            <input type="password" autoComplete="off" required value={key} onChange={e => setKey(e.target.value)} placeholder="Paste key here" className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" />
+          </label>
+          <button disabled={busy || !key.trim()} className="px-4 py-2 rounded-full font-bold text-white disabled:opacity-50" style={{ background: BRAND.orange }}>{busy ? 'Checking…' : 'Connect'}</button>
+          {editing && <button type="button" onClick={() => { setEditing(false); setKey(''); }} className="px-4 py-2 rounded-full font-bold border">Cancel</button>}
+        </form>
+      )}
+      <p className="text-xs text-stone-500">The key is stored privately on the server. Volunteers never see it. Dogs on hold or in quarantine in ShelterLuv start hidden; use "Show again" if one can be walked.</p>
+    </div>
+  );
+}
+
 function DogsTab({ data, busy, act }) {
   const blank = { name: '', notes: '', photo_url: '' };
   const [draft, setDraft] = useState(blank);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
-        {data.program.shelter_connection_id && (
-          <button disabled={busy} onClick={() => act('admin_sync_shelterluv', {}, r => `Pulled ${r.dogs} dogs from ShelterLuv`)} className="inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold text-white" style={{ background: BRAND.green }}>
-            <RefreshCw className="w-4 h-4" /> Pull dogs from ShelterLuv
-          </button>
-        )}
-      </div>
-      <form onSubmit={e => { e.preventDefault(); act('admin_save_dog', { dog: draft }, 'Dog added').then(() => setDraft(blank)); }} className="bg-white rounded-2xl border p-4 grid sm:grid-cols-4 gap-3 items-end">
+      <ShelterLuvBox data={data} busy={busy} act={act} />
+      <form onSubmit={async e => { e.preventDefault(); if (await act('admin_save_dog', { dog: draft }, 'Dog added')) setDraft(blank); }} className="bg-white rounded-2xl border p-4 grid sm:grid-cols-4 gap-3 items-end">
         <label className="text-sm font-semibold">Name<input required value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
         <label className="text-sm font-semibold">Notes for walkers<input value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} placeholder="e.g. pulls, no other dogs" className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
         <label className="text-sm font-semibold">Photo URL<input value={draft.photo_url} onChange={e => setDraft({ ...draft, photo_url: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
-        <button disabled={busy} className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-bold text-white" style={{ background: BRAND.orange }}><Plus className="w-4 h-4" /> Add dog</button>
+        <button disabled={busy} className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full font-bold text-white" style={{ background: BRAND.orange }}><Plus className="w-4 h-4" /> Add dog by hand</button>
       </form>
       <div className="bg-white rounded-2xl border divide-y">
         {data.dogs.map(d => (
           <div key={d.id} className={`flex items-center gap-3 p-3 ${d.active ? '' : 'opacity-50'}`}>
             <div className="w-12 h-12 rounded-lg bg-stone-100 overflow-hidden shrink-0">{d.photo_url && <img src={d.photo_url} alt="" className="w-full h-full object-cover" />}</div>
             <div className="flex-1 min-w-0">
-              <div className="font-bold">{d.name} {d.shelterluv_id && <span className="text-xs text-stone-400 font-normal">ShelterLuv</span>}</div>
+              <div className="font-bold">
+                {d.name}{' '}
+                <span className="text-xs text-stone-500 font-normal">{[d.sex, d.age_text, d.breed].filter(Boolean).join(' · ')}</span>
+                {d.shelterluv_id && <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-normal">ShelterLuv{d.shelterluv_status ? `: ${d.shelterluv_status}` : ''}</span>}
+              </div>
               <input defaultValue={d.notes || ''} placeholder="Notes for walkers" onBlur={e => e.target.value !== (d.notes || '') && act('admin_save_dog', { dog: { ...d, notes: e.target.value } }, 'Saved')} className="w-full text-sm border rounded px-2 py-1 mt-1" />
             </div>
             <button disabled={busy} onClick={() => act('admin_save_dog', { dog: { ...d, active: !d.active } }, d.active ? `${d.name} hidden` : `${d.name} shown`)} className="px-3 py-1 rounded-full text-sm font-bold border" style={{ color: BRAND.green }}>
-              {d.active ? 'Hide (adopted/gone)' : 'Show again'}
+              {d.active ? 'Hide' : 'Show again'}
             </button>
           </div>
         ))}
-        {data.dogs.length === 0 && <p className="p-4 text-stone-500">No dogs yet. Add them above{data.program.shelter_connection_id ? ' or pull them from ShelterLuv' : ''}.</p>}
+        {data.dogs.length === 0 && <p className="p-4 text-stone-500">No dogs yet. Connect ShelterLuv above, or add dogs by hand.</p>}
       </div>
     </div>
   );

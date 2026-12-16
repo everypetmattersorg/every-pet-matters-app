@@ -21,7 +21,7 @@ export default function WalkCheckIn() {
     if (!token) { setError('This link is missing something. Please use the link from your text or email.'); return; }
     walksApi.booking(token).then(d => {
       setData(d);
-      setPicked(d.booking.dog_ids || []);
+      setPicked(d.booking.dog_ids?.length ? d.booking.dog_ids : (d.booking.requested_dog_ids || []));
       setOther(d.booking.dogs_other || '');
       const def = d.booking.hours ?? d.booking.default_hours;
       setHours(HOUR_CHOICES.reduce((best, h) => (Math.abs(h - def) < Math.abs(best - def) ? h : best), HOUR_CHOICES[0]));

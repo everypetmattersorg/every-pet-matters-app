@@ -31,6 +31,51 @@ function BigInput({ label, hint, ...props }) {
   );
 }
 
+function DogPicker({ dogs, picks, chosen, onToggle, onClear }) {
+  return (
+    <>
+      <p className="text-lg text-stone-600 mb-4">Tap the dogs you'd like to walk. This is optional. Staff will do their best, but a dog may be adopted or busy that day.</p>
+      <button
+        type="button" onClick={onClear}
+        className="w-full mb-4 flex items-center gap-3 rounded-2xl p-4 border-2 text-left text-xl font-bold"
+        style={{ borderColor: chosen.length === 0 ? BRAND.orange : BRAND.tan, background: chosen.length === 0 ? '#FBEDE4' : '#fff', color: BRAND.green }}
+      >
+        <Heart className="w-7 h-7 shrink-0" style={{ color: BRAND.orange }} />
+        <span className="flex-1">Any dog that needs a walk</span>
+        {chosen.length === 0 && <Check className="w-8 h-8" style={{ color: BRAND.orange }} strokeWidth={3} />}
+      </button>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {dogs.map(d => {
+          const on = chosen.includes(d.id);
+          const others = picks?.[d.id] || 0;
+          return (
+            <button
+              type="button" key={d.id} onClick={() => onToggle(d.id)} aria-pressed={on}
+              className="relative rounded-2xl overflow-hidden text-left border-4 transition"
+              style={{ borderColor: on ? BRAND.orange : 'transparent', background: '#fff', boxShadow: `0 0 0 1px ${BRAND.tan}` }}
+            >
+              <div className="aspect-square bg-stone-100 flex items-center justify-center">
+                {d.photo_url ? <img src={d.photo_url} alt={d.name} className="w-full h-full object-cover" loading="lazy" /> : <Dog className="w-12 h-12 text-stone-300" />}
+              </div>
+              {on && (
+                <div className="absolute top-2 right-2 w-10 h-10 rounded-full flex items-center justify-center" style={{ background: BRAND.orange }}>
+                  <Check className="w-6 h-6 text-white" strokeWidth={3} />
+                </div>
+              )}
+              <div className="p-3">
+                <div className="text-lg font-black" style={{ color: BRAND.green }}>{d.name}</div>
+                {(d.sex || d.age_text) && <div className="text-sm text-stone-500">{[d.sex, d.age_text, d.size].filter(Boolean).join(' · ')}</div>}
+                {d.notes && <div className="text-sm text-stone-600 mt-1">{d.notes}</div>}
+                {others > 0 && <div className="text-sm font-bold mt-1" style={{ color: BRAND.orangeSoft }}>{others} other walker{others === 1 ? '' : 's'} picked {d.name}</div>}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 function ShareButtons({ title }) {
   const [copied, setCopied] = useState(false);
   const url = typeof window !== 'undefined' ? window.location.href.split('?')[0] : '';
@@ -69,12 +114,14 @@ export default function WalkDogs() {
   const [loadError, setLoadError] = useState('');
   const [date, setDate] = useState(null);
   const [sessionKey, setSessionKey] = useState(null);
+  const [chosenDogs, setChosenDogs] = useState([]);
   const [form, setForm] = useState({ name: '', email: '', phone: '', sms_opt_in: true, waiver_agree: false, waiver_signature: '' });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [done, setDone] = useState(null);
 
   const timeRef = useRef(null);
+  const dogsRef = useRef(null);
   const infoRef = useRef(null);
 
   const load = () => walksApi.program(slug).then(d => { setData(d); setLoadError(''); }).catch(e => setLoadError(e.message));
@@ -109,8 +156,9 @@ export default function WalkDogs() {
     if (!selectedSession) { setFormError('Please pick a day and a time first.'); return; }
     setSubmitting(true);
     try {
-      const r = await walksApi.book({ program: slug, walk_date: date, session_key: sessionKey, ...form });
+      const r = await walksApi.book({ program: slug, walk_date: date, session_key: sessionKey, requested_dog_ids: chosenDogs, ...form });
       setDone({ ...r, text: form.sms_opt_in && form.phone });
+      setChosenDogs([]);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       load();
     } catch (err) {
@@ -136,6 +184,10 @@ export default function WalkDogs() {
   const hours = hoursSummary(program.schedule);
   const needWalk = dogs.filter(d => !d.walked_today);
   const upcoming = (data.sessions || []).filter(s => s.booked > 0).slice(0, 6);
+  const hasDogs = dogs.length > 0;
+  const step = (n) => String(hasDogs ? n : n - 1); // the dog step is skipped when no dogs are listed
+  const toggleDog = (id) => setChosenDogs(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id]));
+  const chosenNames = chosenDogs.map(id => dogs.find(d => d.id === id)?.name).filter(Boolean);
 
   return (
     <div className="walk-page min-h-screen pb-16" style={{ background: BRAND.cream }}>
@@ -190,6 +242,7 @@ export default function WalkDogs() {
             </div>
             <h2 className="text-3xl font-black mb-2" style={{ color: BRAND.green }}>You're signed up!</h2>
             <p className="text-xl mb-2">{done.when}</p>
+            {done.dogs?.length > 0 && <p className="text-lg mb-2">Dogs you picked: <span className="font-bold">{done.dogs.join(', ')}</span></p>}
             <p className="text-lg text-stone-600 mb-6">
               We sent the details to your email{done.text ? ' and a text to your phone' : ''}.
               {done.text ? ' We will text you a reminder the day before.' : ''}
@@ -240,14 +293,14 @@ export default function WalkDogs() {
                     return (
                       <button
                         type="button" key={s.key} disabled={full}
-                        onClick={() => { setSessionKey(s.key); scrollTo(infoRef); }}
+                        onClick={() => { setSessionKey(s.key); scrollTo(hasDogs ? dogsRef : infoRef); }}
                         className="w-full flex items-center justify-between gap-3 rounded-2xl p-5 border-2 text-left disabled:opacity-40"
                         style={{ borderColor: active ? BRAND.orange : BRAND.tan, background: active ? '#FBEDE4' : '#fff' }}
                       >
                         <div>
                           <div className="text-2xl font-black" style={{ color: BRAND.green }}>{s.label}</div>
                           <div className="text-xl">{fmtTime(s.start)} – {fmtTime(s.end)}</div>
-                          {s.walkers.length > 0 && <div className="text-base text-stone-500 mt-1">Walking: {s.walkers.join(', ')}</div>}
+                          {s.walkers.length > 0 && <div className="text-base text-stone-500 mt-1">Walking: {s.walkers.map(w => w.name).join(', ')}</div>}
                         </div>
                         <div className="text-right shrink-0">
                           {active ? <Check className="w-9 h-9 ml-auto" style={{ color: BRAND.orange }} strokeWidth={3} /> : null}
@@ -264,7 +317,16 @@ export default function WalkDogs() {
 
             {selectedSession && (
               <>
-                <Section n="3" title="About you" refEl={infoRef}>
+                {hasDogs && (
+                  <Section n="3" title="Pick dogs to walk" refEl={dogsRef}>
+                    <DogPicker dogs={dogs} picks={selectedSession.picks} chosen={chosenDogs} onToggle={toggleDog} onClear={() => setChosenDogs([])} />
+                    <button type="button" onClick={() => scrollTo(infoRef)} className="mt-5 w-full py-4 rounded-full text-xl font-black text-white" style={{ background: BRAND.green }}>
+                      {chosenDogs.length ? `Next (${chosenDogs.length} dog${chosenDogs.length === 1 ? '' : 's'} picked)` : 'Next'}
+                    </button>
+                  </Section>
+                )}
+
+                <Section n={step(4)} title="About you" refEl={infoRef}>
                   <BigInput label="Your full name" autoComplete="name" required value={form.name} onChange={e => set('name', e.target.value)} />
                   <BigInput label="Your email" type="email" inputMode="email" autoComplete="email" required value={form.email} onChange={e => set('email', e.target.value)} />
                   <BigInput label="Your cell phone (for text reminders)" hint="Only shelter staff can see this. We never share it." type="tel" inputMode="tel" autoComplete="tel" placeholder="928-555-1234" value={form.phone} onChange={e => set('phone', e.target.value)} />
@@ -274,7 +336,7 @@ export default function WalkDogs() {
                   </label>
                 </Section>
 
-                <Section n="4" title="Volunteer waiver">
+                <Section n={step(5)} title="Volunteer waiver">
                   <div className="max-h-64 overflow-y-auto rounded-2xl p-4 mb-4 text-base leading-relaxed whitespace-pre-line" style={{ background: BRAND.cream, border: `1px solid ${BRAND.tan}` }}>
                     {program.waiver_text}
                   </div>
@@ -286,7 +348,8 @@ export default function WalkDogs() {
                 </Section>
 
                 <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-sm" style={{ border: `1px solid ${BRAND.tan}` }}>
-                  <p className="text-xl mb-4"><span className="font-bold">{fmtDate(date)}</span><br />{selectedSession.label}, {fmtTime(selectedSession.start)} – {fmtTime(selectedSession.end)}</p>
+                  <p className="text-xl mb-4"><span className="font-bold">{fmtDate(date)}</span><br />{selectedSession.label}, {fmtTime(selectedSession.start)} – {fmtTime(selectedSession.end)}
+                    {chosenNames.length > 0 && <><br /><span className="text-lg text-stone-600">Dogs: {chosenNames.join(', ')}</span></>}</p>
                   {formError && <p className="text-lg font-semibold mb-4 p-3 rounded-xl" style={{ background: '#FEE2E2', color: '#991B1B' }}>{formError}</p>}
                   <button type="submit" disabled={submitting} className="w-full py-5 rounded-full text-2xl font-black text-white disabled:opacity-60" style={{ background: BRAND.orange }}>
                     {submitting ? 'Signing you up…' : 'Sign me up'}
@@ -334,7 +397,7 @@ export default function WalkDogs() {
                 {upcoming.map(s => (
                   <li key={`${s.date}-${s.key}`}>
                     <div className="font-bold" style={{ color: BRAND.green }}>{s.date === data.today ? 'Today' : fmtDate(s.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {s.label}</div>
-                    <div className="text-stone-600">{s.walkers.join(', ')}</div>
+                    <div className="text-stone-600">{s.walkers.map(w => (w.dogs.length ? `${w.name} (${w.dogs.join(', ')})` : w.name)).join(', ')}</div>
                   </li>
                 ))}
               </ul>
