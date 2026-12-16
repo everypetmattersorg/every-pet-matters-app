@@ -4,6 +4,7 @@
   ],
   "crons": [
     { "path": "/api/cron-sync", "schedule": "0 19 * * *" },
-    { "path": "/api/cron-sync", "schedule": "0 1 * * *" }
+    { "path": "/api/cron-sync", "schedule": "0 1 * * *" },
+    { "path": "/api/walks?cron=1", "schedule": "30 23 * * *" }
   ]
 }

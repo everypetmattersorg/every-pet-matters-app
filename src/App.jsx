@@ -27,6 +27,9 @@ import RescueOnboarding from './pages/RescueOnboarding';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import TermsGateModal from './components/auth/TermsGateModal';
+import WalkDogs from './pages/WalkDogs';
+import WalkCheckIn from './pages/WalkCheckIn';
+import WalkAdmin from './pages/WalkAdmin';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -101,6 +104,11 @@ const AuthenticatedApp = () => {
       <Route path="/UserDirectory" element={<LayoutWrapper currentPageName="UserDirectory"><UserDirectory /></LayoutWrapper>} />
       <Route path="/TermsAndConditions" element={<LayoutWrapper currentPageName="TermsAndConditions"><TermsAndConditions /></LayoutWrapper>} />
       <Route path="/RescueOnboarding" element={<LayoutWrapper currentPageName="RescueOnboarding"><RescueOnboarding /></LayoutWrapper>} />
+      <Route path="/walk" element={<WalkDogs />} />
+      <Route path="/walk/:slug" element={<WalkDogs />} />
+      <Route path="/WalkDogs" element={<WalkDogs />} />
+      <Route path="/WalkCheckIn" element={<WalkCheckIn />} />
+      <Route path="/WalkAdmin" element={<LayoutWrapper currentPageName="WalkAdmin"><WalkAdmin /></LayoutWrapper>} />
       <Route path="/Login" element={<Login />} />
       <Route path="/ResetPassword" element={<ResetPassword />} />
       <Route path="*" element={<PageNotFound />} />

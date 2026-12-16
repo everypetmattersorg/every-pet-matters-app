@@ -90,6 +90,11 @@
     text-transform: lowercase;
   }
 
+  /* Dog-walk pages: normal capitalization for names, dates and the waiver */
+  .walk-page, .walk-page * {
+    text-transform: none;
+  }
+
   img {
     text-transform: none !important;
     filter: none !important;

@@ -11,6 +11,20 @@ export default defineConfig(({ mode }) => {
       {
         name: 'api-dev-middleware',
         configureServer(server) {
+          // Runs api/walks.js locally. Needs SUPABASE_SERVICE_ROLE_KEY in .env.local
+          // (and RESEND_API_KEY / TWILIO_* if you want real messages in dev).
+          server.middlewares.use('/api/walks', async (req, res) => {
+            for (const [k, v] of Object.entries(env)) if (!(k in process.env)) process.env[k] = v;
+            let raw = '';
+            for await (const chunk of req) raw += chunk;
+            req.url = `/api/walks${req.url === '/' ? '' : req.url}`;
+            req.query = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams);
+            req.body = raw ? JSON.parse(raw) : {};
+            res.status = (code) => { res.statusCode = code; return res; };
+            res.json = (obj) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); return res; };
+            const mod = await server.ssrLoadModule('/api/walks.js');
+            await mod.default(req, res);
+          });
           server.middlewares.use('/api/maps-config', (req, res) => {
             const key = env.GOOGLE_MAPS_API_KEY;
             if (!key) {
