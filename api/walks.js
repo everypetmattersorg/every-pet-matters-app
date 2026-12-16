@@ -71,11 +71,6 @@ function fmtDate(dateStr) {
   return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 }
 const monthStart = (dateStr) => `${dateStr.slice(0, 7)}-01`;
-function shortName(full) {
-  const parts = String(full || '').trim().split(/\s+/);
-  if (!parts[0]) return 'A volunteer';
-  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
-}
 const placeName = (p) => p.place_name || p.name;
 const sessionHours = (s) => Math.round(((toMinutes(s.end) - toMinutes(s.start)) / 60) * 100) / 100;
 
@@ -163,7 +158,7 @@ async function publicData(program) {
 
   const [dogs, bookings] = await Promise.all([
     sb('GET', `walk_dogs?program_id=eq.${program.id}&active=eq.true&select=id,name,photo_url,notes,breed,sex,age_text,size&order=sort_order.asc,name.asc`),
-    sb('GET', `walk_bookings?program_id=eq.${program.id}&walk_date=gte.${from}&walk_date=lte.${end}&status=neq.cancelled&select=walk_date,session_key,status,dog_ids,requested_dog_ids,hours,start_time,end_time,walk_volunteers(name)`),
+    sb('GET', `walk_bookings?program_id=eq.${program.id}&walk_date=gte.${from}&walk_date=lte.${end}&status=neq.cancelled&select=walk_date,session_key,status,dog_ids,requested_dog_ids,hours,start_time,end_time`),
   ]);
 
   const dogName = Object.fromEntries(dogs.map(d => [d.id, d.name]));
@@ -183,7 +178,6 @@ async function publicData(program) {
       sessions.push({
         date, key: s.key, label: s.label, start: s.start, end: s.end, capacity: s.capacity ?? null,
         booked: here.length,
-        walkers: here.map(b => ({ name: shortName(b.walk_volunteers?.name), dogs: (b.requested_dog_ids || []).map(id => dogName[id]).filter(Boolean) })),
         picks,
       });
     }
@@ -192,7 +186,8 @@ async function publicData(program) {
   const recent = bookings
     .filter(b => b.walk_date >= weekAgo && b.walk_date <= now.date && (b.dog_ids?.length))
     .sort((a, b) => (a.walk_date < b.walk_date ? 1 : -1))
-    .map(b => ({ date: b.walk_date, walker: shortName(b.walk_volunteers?.name), dogs: b.dog_ids.map(id => dogName[id]).filter(Boolean) }));
+    .map(b => ({ date: b.walk_date, dogs: b.dog_ids.map(id => dogName[id]).filter(Boolean) }))
+    .filter(r => r.dogs.length);
 
   const monthDone = bookings.filter(b => b.walk_date >= mStart && b.walk_date <= now.date && b.hours != null);
   return {

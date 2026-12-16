@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, Clock, Dog, Facebook, Heart, Link2, MapPin, MessageSquare, PawPrint, StickyNote, Users } from 'lucide-react';
+import { Check, Clock, Dog, Facebook, Heart, Link2, MapPin, MessageSquare, PawPrint, StickyNote } from 'lucide-react';
 import { BRAND, walksApi, fmtTime, fmtDate, hoursSummary } from '@/components/walks/walksApi';
 
 const DEFAULT_PROGRAM = 'snowflake-aco';
@@ -183,7 +183,14 @@ export default function WalkDogs() {
   const { program, dogs, recent, month } = data;
   const hours = hoursSummary(program.schedule);
   const needWalk = dogs.filter(d => !d.walked_today);
-  const upcoming = (data.sessions || []).filter(s => s.booked > 0).slice(0, 6);
+  // Dogs being walked today: picked for one of today's walk times, or already checked in as walked.
+  const todayDogs = dogs
+    .map(d => ({
+      ...d,
+      times: (data.sessions || []).filter(s => s.date === data.today && s.picks?.[d.id]).map(s => s.label),
+    }))
+    .filter(d => d.walked_today || d.times.length)
+    .sort((a, b) => Number(a.walked_today) - Number(b.walked_today) || a.name.localeCompare(b.name));
   const hasDogs = dogs.length > 0;
   const step = (n) => String(hasDogs ? n : n - 1); // the dog step is skipped when no dogs are listed
   const toggleDog = (id) => setChosenDogs(c => (c.includes(id) ? c.filter(x => x !== id) : [...c, id]));
@@ -300,7 +307,6 @@ export default function WalkDogs() {
                         <div>
                           <div className="text-2xl font-black" style={{ color: BRAND.green }}>{s.label}</div>
                           <div className="text-xl">{fmtTime(s.start)} – {fmtTime(s.end)}</div>
-                          {s.walkers.length > 0 && <div className="text-base text-stone-500 mt-1">Walking: {s.walkers.map(w => w.name).join(', ')}</div>}
                         </div>
                         <div className="text-right shrink-0">
                           {active ? <Check className="w-9 h-9 ml-auto" style={{ color: BRAND.orange }} strokeWidth={3} /> : null}
@@ -391,13 +397,18 @@ export default function WalkDogs() {
 
         {/* Who's walking / what's been walked */}
         <div className="grid sm:grid-cols-2 gap-6">
-          <Section title={<span className="flex items-center gap-2"><Users className="w-6 h-6" /> Who's coming</span>}>
-            {upcoming.length === 0 ? <p className="text-lg text-stone-600">No one yet. Be the first!</p> : (
+          <Section title={<span className="flex items-center gap-2"><Dog className="w-6 h-6" /> Dogs being walked today</span>}>
+            {todayDogs.length === 0 ? <p className="text-lg text-stone-600">No dogs are signed up for a walk today yet.</p> : (
               <ul className="space-y-3">
-                {upcoming.map(s => (
-                  <li key={`${s.date}-${s.key}`}>
-                    <div className="font-bold" style={{ color: BRAND.green }}>{s.date === data.today ? 'Today' : fmtDate(s.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {s.label}</div>
-                    <div className="text-stone-600">{s.walkers.map(w => (w.dogs.length ? `${w.name} (${w.dogs.join(', ')})` : w.name)).join(', ')}</div>
+                {todayDogs.map(d => (
+                  <li key={d.id} className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-stone-100 shrink-0 flex items-center justify-center">
+                      {d.photo_url ? <img src={d.photo_url} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Dog className="w-6 h-6 text-stone-300" />}
+                    </div>
+                    <div>
+                      <div className="text-lg font-bold" style={{ color: BRAND.green }}>{d.name}</div>
+                      <div className="text-stone-600">{d.walked_today ? '✓ Walked today' : d.times.join(' & ')}</div>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -408,7 +419,7 @@ export default function WalkDogs() {
               <ul className="space-y-3">
                 {recent.slice(0, 8).map((r, i) => (
                   <li key={i}>
-                    <div className="font-bold" style={{ color: BRAND.green }}>{r.date === data.today ? 'Today' : fmtDate(r.date, { weekday: 'short', month: 'short', day: 'numeric' })} · {r.walker}</div>
+                    <div className="font-bold" style={{ color: BRAND.green }}>{r.date === data.today ? 'Today' : fmtDate(r.date, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
                     <div className="text-stone-600">{r.dogs.join(', ')}</div>
                   </li>
                 ))}
