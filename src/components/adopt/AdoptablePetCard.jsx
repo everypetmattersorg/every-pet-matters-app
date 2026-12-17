@@ -105,7 +105,7 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
           )}
 
           {/* Pill tags */}
-          <div className="flex flex-wrap gap-1.5 flex-1">
+          <div className="flex flex-wrap gap-1.5">
             {pet.breed && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: '#f0ece8', color: '#444' }}>{pet.breed}</span>
             )}
@@ -136,7 +136,7 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
           </div>
 
           {/* Actions */}
-          <div className="flex gap-2 mt-4 pt-3 border-t relative" style={{ borderColor: '#f0ece8' }}>
+          <div className="flex gap-2 mt-auto pt-3 border-t relative" style={{ borderColor: '#f0ece8' }}>
             <Button
               className="flex-1 text-white text-xs h-8 font-bold rounded-full"
               style={{ background: '#0F3D1F' }}
