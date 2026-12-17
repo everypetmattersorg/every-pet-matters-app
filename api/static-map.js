@@ -3,13 +3,36 @@ export default async function handler(req, res) {
   if (!key) return res.status(500).json({ error: 'GOOGLE_MAPS_API_KEY not configured' });
 
   const { lat, lng, zoom = 15, width = 600, height = 320, name } = req.query;
-  if (!lat || !lng) return res.status(400).json({ error: 'lat and lng required' });
 
-  const marker = `color:red|${lat},${lng}`;
-  const label = name ? encodeURIComponent(name.substring(0, 1).toUpperCase()) : '';
-  const markerParam = `color:red|label:${label}|${lat},${lng}`;
+  // Extract raw query string to support repeated `markers` params
+  const rawQs = (req.url || '').split('?')[1] || '';
+  const parts = rawQs.split('&');
+  const markerParts = parts.filter(p => p.startsWith('markers='));
+  const hasMultipleMarkers = markerParts.length > 0;
 
-  const url = `https://maps.googleapis.com/maps/api/staticmap?center=${lat},${lng}&zoom=${zoom}&size=${width}x${height}&markers=${markerParam}&key=${key}`;
+  const params = new URLSearchParams();
+  params.set('size', `${width}x${height}`);
+  params.set('zoom', String(zoom));
+  params.set('key', key);
+
+  if (lat && lng) {
+    params.set('center', `${lat},${lng}`);
+  } else {
+    params.set('center', 'United States');
+  }
+
+  if (hasMultipleMarkers) {
+    // Append each markers param individually (URLSearchParams.append handles repeats)
+    for (const p of markerParts) {
+      const val = decodeURIComponent(p.slice('markers='.length));
+      params.append('markers', val);
+    }
+  } else if (lat && lng) {
+    const label = name ? name.substring(0, 1).toUpperCase() : '';
+    params.append('markers', `color:red|label:${label}|${lat},${lng}`);
+  }
+
+  const url = `https://maps.googleapis.com/maps/api/staticmap?${params}`;
 
   const upstream = await fetch(url);
   if (!upstream.ok) {
@@ -17,7 +40,7 @@ export default async function handler(req, res) {
   }
 
   res.setHeader('Content-Type', upstream.headers.get('content-type') || 'image/png');
-  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
   const buffer = await upstream.arrayBuffer();
   res.send(Buffer.from(buffer));
 }
