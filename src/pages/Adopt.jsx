@@ -122,9 +122,12 @@ export default function Adopt() {
       if (!map[key]) {
         map[key] = { city, state, lat, lng, email: r.email || '', phone: r.phone || '', website: r.website || '', name: r.name };
       } else {
-        // Backfill missing location from rescue profile
+        // Backfill missing fields from rescue profile
         if (!map[key].city && city) map[key] = { ...map[key], city, state };
         if (!map[key].lat && lat) map[key] = { ...map[key], lat, lng };
+        if (!map[key].email && r.email) map[key] = { ...map[key], email: r.email };
+        if (!map[key].phone && r.phone) map[key] = { ...map[key], phone: r.phone };
+        if (!map[key].website && r.website) map[key] = { ...map[key], website: r.website };
       }
     }
     return map;
