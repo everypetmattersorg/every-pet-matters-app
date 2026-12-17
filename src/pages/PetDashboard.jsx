@@ -92,13 +92,19 @@ export default function PetDashboard() {
     filter((pet) => !pet.hidden_from_public).
     filter((pet) => pet.adoption_status !== 'Adopted' && pet.adoption_status !== 'Transferred').
     map((pet) => {
+      const shelterKey = (pet.rescue_name || pet.source || '').toLowerCase();
+      const shelter = shelterLocMap[shelterKey] || {};
+      const petCity = pet.rescue_city || shelter.city || pet.location || '';
+      const petState = pet.rescue_state || shelter.state || '';
+      const petLat = pet._lat || shelter.lat;
+      const petLng = pet._lng || shelter.lng;
       let distance = null;
-      if (filters.userLat && pet._lat && pet._lng) {
-        distance = haversineDistance(filters.userLat, filters.userLng, pet._lat, pet._lng);
+      if (filters.userLat && petLat && petLng) {
+        distance = haversineDistance(filters.userLat, filters.userLng, petLat, petLng);
       }
-      return { pet, distance };
+      return { pet, distance, petCity, petState };
     }).
-    filter(({ pet, distance }) => {
+    filter(({ pet, distance, petCity, petState }) => {
       if (filters.source && filters.source !== 'all' && pet.source !== filters.source) return false;
       if (filters.species && filters.species !== 'all' && pet.species?.toLowerCase() !== filters.species.toLowerCase()) return false;
       if (filters.breed && filters.breed !== 'all' && pet.breed !== filters.breed) return false;
@@ -126,13 +132,12 @@ export default function PetDashboard() {
         if (distance != null) {
           if (distance > filters.maxMiles) return false;
         } else if (filters.userCity || filters.userState) {
-          // Fall back to city/state match when no lat/lng on pet
-          const petCity = (pet.rescue_city || pet.location || '').toLowerCase();
-          const petState = (pet.rescue_state || '').toLowerCase();
-          const userCity = (filters.userCity || '').toLowerCase();
-          const userState = (filters.userState || '').toLowerCase();
-          if (userState && petState && userState !== petState) return false;
-          if (userCity && petCity && !petCity.includes(userCity) && !userCity.includes(petCity)) return false;
+          const pc = petCity.toLowerCase();
+          const ps = petState.toLowerCase();
+          const uc = (filters.userCity || '').toLowerCase();
+          const us = (filters.userState || '').toLowerCase();
+          if (us && ps && us !== ps) return false;
+          if (uc && pc && !pc.includes(uc) && !uc.includes(pc)) return false;
         }
       }
       if (filters.vaccinated === 'yes' && !pet.vaccinated) return false;
@@ -156,7 +161,7 @@ export default function PetDashboard() {
       if (a.distance != null && b.distance != null) return a.distance - b.distance;
       return 0;
     });
-  }, [pets, filters]);
+  }, [pets, filters, shelterLocMap]);
 
   return (
     <div className="min-h-screen bg-slate-50">
