@@ -64,8 +64,22 @@ export default function PetDashboard() {
 
   const { data: rescues = [] } = useQuery({
     queryKey: ['rescues-for-map'],
-    queryFn: () => base44.entities.AdoptablePet.list('-created_date', 500),
+    queryFn: () => base44.entities.Rescue.list('-updated_date', 500),
   });
+
+  const shelterLocMap = useMemo(() => {
+    const map = {};
+    for (const r of rescues) {
+      if (!r.name) continue;
+      map[r.name.toLowerCase()] = {
+        city: r.city || '',
+        state: r.state || '',
+        lat: r.latitude || null,
+        lng: r.longitude || null,
+      };
+    }
+    return map;
+  }, [rescues]);
 
   const handleManualSync = async () => {
     setSyncing(true);
@@ -213,7 +227,7 @@ export default function PetDashboard() {
         <PetFilters filters={filters} onFilterChange={setFilters} onMapFilterChange={(map) => setFilters((f) => ({ ...f, mapFilter: map }))} pets={pets} />
 
         {viewMode === 'map' ?
-        <PetMap pets={filteredPets.map(({ pet }) => pet)} rescues={rescues} filters={filters} /> :
+        <PetMap pets={filteredPets.map(({ pet }) => pet)} shelterLocMap={shelterLocMap} filters={filters} /> :
 
         <div>
             {isLoading ?

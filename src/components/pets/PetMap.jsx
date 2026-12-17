@@ -1,23 +1,25 @@
 import { useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
 
-export default function PetMap({ pets = [] }) {
+export default function PetMap({ pets = [], shelterLocMap = {} }) {
   const [selectedLocation, setSelectedLocation] = useState(null);
 
-  // Group pets by city/state
+  // Group pets by city/state, falling back to shelter profile location
   const groups = useMemo(() => {
     const map = {};
     for (const pet of pets) {
-      const city = pet.rescue_city || pet.location || '';
-      const state = pet.rescue_state || '';
+      const shelterKey = (pet.rescue_name || pet.source || '').toLowerCase();
+      const shelter = shelterLocMap[shelterKey] || {};
+      const city = pet.rescue_city || shelter.city || pet.location || '';
+      const state = pet.rescue_state || shelter.state || '';
       if (!city && !state) continue;
       const key = [city, state].filter(Boolean).join(', ').toLowerCase();
-      const label = state ? `${city}, ${state}` : city;
-      if (!map[key]) map[key] = { key, label, city, state, pets: [] };
+      const label = city && state ? `${city}, ${state}` : city || state;
+      if (!map[key]) map[key] = { key, label, city, state, lat: shelter.lat || null, lng: shelter.lng || null, pets: [] };
       map[key].pets.push(pet);
     }
     return Object.values(map).sort((a, b) => b.pets.length - a.pets.length);
-  }, [pets]);
+  }, [pets, shelterLocMap]);
 
   if (groups.length === 0) {
     return (
@@ -34,9 +36,16 @@ export default function PetMap({ pets = [] }) {
   // Build a static map URL with markers for each location (up to 20 — Static Maps limit per style)
   const topGroups = groups.slice(0, 20);
   const markerParams = topGroups
-    .map(g => `markers=color:0xb1511d|label:${encodeURIComponent(String(g.pets.length).charAt(0))}|${encodeURIComponent(`${g.city}${g.state ? ', ' + g.state : ''}, USA`)}`)
+    .map(g => {
+      const label = encodeURIComponent(String(g.pets.length).charAt(0));
+      // Prefer lat/lng when stored; fall back to address string
+      const location = (g.lat && g.lng)
+        ? `${g.lat},${g.lng}`
+        : encodeURIComponent(`${g.city}${g.state ? ', ' + g.state : ''}, USA`);
+      return `markers=color:0xb1511d|label:${label}|${location}`;
+    })
     .join('&');
-  const staticMapSrc = `/api/static-map?width=800&height=400&zoom=4&lat=38&lng=-96&${markerParams}&center=38,-96`;
+  const staticMapSrc = `/api/static-map?width=800&height=400&zoom=4&lat=38&lng=-96&${markerParams}`;
 
   const mapped = groups.reduce((n, g) => n + g.pets.length, 0);
 
