@@ -37,12 +37,12 @@ export default function PetMap({ pets = [], shelterLocMap = {} }) {
   const topGroups = groups.slice(0, 20);
   const markerParams = topGroups
     .map(g => {
-      const label = encodeURIComponent(String(g.pets.length).charAt(0));
       // Prefer lat/lng when stored; fall back to address string
       const location = (g.lat && g.lng)
         ? `${g.lat},${g.lng}`
-        : encodeURIComponent(`${g.city}${g.state ? ', ' + g.state : ''}, USA`);
-      return `markers=color:0xb1511d|label:${label}|${location}`;
+        : `${g.city}${g.state ? ', ' + g.state : ''}, USA`;
+      // Encode only the location string, keep | and : unencoded (Static Maps API requires them)
+      return `markers=color:0xb1511d|label:${String(g.pets.length).charAt(0)}|${encodeURIComponent(location)}`;
     })
     .join('&');
   const staticMapSrc = `/api/static-map?width=800&height=400&zoom=4&lat=38&lng=-96&${markerParams}`;
