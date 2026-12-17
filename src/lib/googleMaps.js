@@ -25,5 +25,8 @@ export function loadGoogleMaps() {
     return window.google;
   })();
 
+  // Clear cached promise on failure so next attempt retries
+  _loadPromise.catch(() => { _loadPromise = null; });
+
   return _loadPromise;
 }

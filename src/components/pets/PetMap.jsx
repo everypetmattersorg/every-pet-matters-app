@@ -9,6 +9,7 @@ export default function PetMap({ pets = [], shelterLocMap = {}, onPetSelect }) {
   const markersRef = useRef([]);
   const [coordsMap, setCoordsMap] = useState({});
   const [mapsReady, setMapsReady] = useState(false);
+  const [mapsError, setMapsError] = useState(null);
 
   const getLocation = (pet) => {
     const shelterKey = (pet.rescue_name || pet.source || '').toLowerCase();
@@ -43,7 +44,7 @@ export default function PetMap({ pets = [], shelterLocMap = {}, onPetSelect }) {
   }, [pairs]);
 
   useEffect(() => {
-    loadGoogleMaps().then(() => setMapsReady(true));
+    loadGoogleMaps().then(() => setMapsReady(true)).catch(err => setMapsError(err.message));
   }, []);
 
   const markers = useMemo(() => {
@@ -146,13 +147,14 @@ export default function PetMap({ pets = [], shelterLocMap = {}, onPetSelect }) {
     }
   }, [mapsReady, markers]);
 
-  if (!mapsReady || markers.length === 0) {
+  if (mapsError || (!mapsReady && markers.length === 0)) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-6 min-h-[400px] flex items-center justify-center">
         <div className="text-center space-y-2 text-muted-foreground">
           <MapPin className="w-10 h-10 mx-auto text-slate-300" />
-          <p className="text-sm">{!mapsReady ? 'Loading map…' : 'No location data available'}</p>
-          {mapsReady && <p className="text-xs text-slate-400">Pets need a city and state to appear on the map</p>}
+          <p className="text-sm">{mapsError ? 'Map unavailable' : !mapsReady ? 'Loading map…' : 'No location data available'}</p>
+          {mapsError && <p className="text-xs text-slate-400">{mapsError}</p>}
+          {!mapsError && mapsReady && <p className="text-xs text-slate-400">Pets need a city and state to appear on the map</p>}
         </div>
       </div>
     );
