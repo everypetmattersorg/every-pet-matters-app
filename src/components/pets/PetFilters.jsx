@@ -15,8 +15,17 @@ export default function PetFilters({ filters, onFilterChange, onMapFilterChange,
     if (!navigator.geolocation) return;
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        onMapFilterChange({ center: { lat: pos.coords.latitude, lng: pos.coords.longitude }, radiusMiles: 25, active: true });
+      async (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        try {
+          const r = await fetch(`/api/reverse-geocode?lat=${lat}&lng=${lng}`);
+          const { city, state } = r.ok ? await r.json() : {};
+          onFilterChange({ ...filters, userLat: lat, userLng: lng, userCity: city, userState: state, maxMiles: 100 });
+          onMapFilterChange({ center: { lat, lng }, radiusMiles: 100, active: true });
+        } catch {
+          onFilterChange({ ...filters, userLat: lat, userLng: lng, maxMiles: 100 });
+          onMapFilterChange({ center: { lat, lng }, radiusMiles: 100, active: true });
+        }
         setLocating(false);
       },
       () => setLocating(false)
@@ -36,7 +45,11 @@ export default function PetFilters({ filters, onFilterChange, onMapFilterChange,
       cat_friendly: '',
       urgent: '',
       rescue_needed: '',
-      vaccinated: ''
+      vaccinated: '',
+      userLat: null,
+      userLng: null,
+      userCity: null,
+      userState: null,
     });
     onMapFilterChange({ center: null, radiusMiles: 10, active: false });
   };

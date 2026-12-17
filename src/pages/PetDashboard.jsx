@@ -26,6 +26,8 @@ const DEFAULT_FILTERS = {
   maxMiles: 100,
   userLat: null,
   userLng: null,
+  userCity: null,
+  userState: null,
   vaccinated: '',
   spayed_neutered: '',
   dewormed: '',
@@ -106,7 +108,19 @@ export default function PetDashboard() {
         if (filters.minWeight && pet.weight < filters.minWeight) return false;
         if (filters.maxWeight && pet.weight > filters.maxWeight) return false;
       }
-      if (filters.userLat && distance != null && distance > filters.maxMiles) return false;
+      if (filters.userLat) {
+        if (distance != null) {
+          if (distance > filters.maxMiles) return false;
+        } else if (filters.userCity || filters.userState) {
+          // Fall back to city/state match when no lat/lng on pet
+          const petCity = (pet.rescue_city || pet.location || '').toLowerCase();
+          const petState = (pet.rescue_state || '').toLowerCase();
+          const userCity = (filters.userCity || '').toLowerCase();
+          const userState = (filters.userState || '').toLowerCase();
+          if (userState && petState && userState !== petState) return false;
+          if (userCity && petCity && !petCity.includes(userCity) && !userCity.includes(petCity)) return false;
+        }
+      }
       if (filters.vaccinated === 'yes' && !pet.vaccinated) return false;
       if (filters.vaccinated === 'no' && pet.vaccinated) return false;
       if (filters.spayed_neutered === 'yes' && !pet.spayed_neutered) return false;
