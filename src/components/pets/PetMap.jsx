@@ -1,53 +1,162 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { MapPin } from 'lucide-react';
+import { loadGoogleMaps } from '@/lib/googleMaps';
+import { geocodeAll } from '@/lib/geocode';
 
-export default function PetMap({ pets = [], shelterLocMap = {} }) {
-  const [selectedLocation, setSelectedLocation] = useState(null);
+export default function PetMap({ pets = [], shelterLocMap = {}, onPetSelect }) {
+  const mapRef = useRef(null);
+  const googleMapRef = useRef(null);
+  const markersRef = useRef([]);
+  const [coordsMap, setCoordsMap] = useState({});
+  const [mapsReady, setMapsReady] = useState(false);
 
-  // Group pets by city/state, falling back to shelter profile location
-  const groups = useMemo(() => {
-    const map = {};
-    for (const pet of pets) {
-      const shelterKey = (pet.rescue_name || pet.source || '').toLowerCase();
-      const shelter = shelterLocMap[shelterKey] || {};
-      const city = pet.rescue_city || shelter.city || pet.location || '';
-      const state = pet.rescue_state || shelter.state || '';
-      if (!city && !state) continue;
-      const key = [city, state].filter(Boolean).join(', ').toLowerCase();
-      const label = city && state ? `${city}, ${state}` : city || state;
-      if (!map[key]) map[key] = { key, label, city, state, lat: shelter.lat || null, lng: shelter.lng || null, pets: [] };
-      map[key].pets.push(pet);
+  const getLocation = (pet) => {
+    const shelterKey = (pet.rescue_name || pet.source || '').toLowerCase();
+    if (shelterKey && shelterLocMap[shelterKey]) return shelterLocMap[shelterKey];
+    if (pet.rescue_city || pet.rescue_state) {
+      return { city: pet.rescue_city || '', state: pet.rescue_state || '' };
     }
-    return Object.values(map).sort((a, b) => b.pets.length - a.pets.length);
+    const loc = pet.location || '';
+    if (!loc) return { city: '', state: '' };
+    const parts = loc.split(',').map(s => s.trim());
+    return parts.length >= 2
+      ? { city: parts[0], state: parts[parts.length - 1] }
+      : { city: loc, state: '' };
+  };
+
+  const pairs = useMemo(() => {
+    const seen = new Set();
+    const result = [];
+    for (const pet of pets) {
+      const loc = getLocation(pet);
+      const { city, state } = loc;
+      if (loc.lat && loc.lng) continue;
+      const key = [city, state].filter(Boolean).join(', ').toLowerCase();
+      if (key && !seen.has(key)) { seen.add(key); result.push({ city, state }); }
+    }
+    return result;
   }, [pets, shelterLocMap]);
 
-  if (groups.length === 0) {
+  useEffect(() => {
+    if (pairs.length === 0) return;
+    geocodeAll(pairs).then(setCoordsMap);
+  }, [pairs]);
+
+  useEffect(() => {
+    loadGoogleMaps().then(() => setMapsReady(true));
+  }, []);
+
+  const markers = useMemo(() => {
+    const groups = {};
+    for (const pet of pets) {
+      const loc = getLocation(pet);
+      const { city, state } = loc;
+      const key = [city, state].filter(Boolean).join(', ').toLowerCase();
+      const coords = (pet._lat && pet._lng)
+        ? { lat: pet._lat, lng: pet._lng }
+        : (loc.lat && loc.lng ? { lat: loc.lat, lng: loc.lng } : coordsMap[key]);
+      if (!coords) continue;
+      if (!groups[key]) {
+        groups[key] = { lat: coords.lat, lng: coords.lng, label: state ? `${city}, ${state}` : city, pets: [] };
+      }
+      groups[key].pets.push(pet);
+    }
+    return Object.values(groups);
+  }, [pets, coordsMap, shelterLocMap]);
+
+  useEffect(() => {
+    if (!mapsReady || !mapRef.current || markers.length === 0) return;
+
+    const google = window.google;
+
+    if (!googleMapRef.current) {
+      googleMapRef.current = new google.maps.Map(mapRef.current, {
+        center: { lat: 38, lng: -96 },
+        zoom: 4,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+      });
+    }
+
+    markersRef.current.forEach(m => m.setMap(null));
+    markersRef.current = [];
+
+    const bounds = new google.maps.LatLngBounds();
+
+    markers.forEach(({ lat, lng, label, pets: locationPets }) => {
+      const size = 12 + Math.round((locationPets.length / Math.max(...markers.map(m => m.pets.length), 1)) * 24);
+      const marker = new google.maps.Marker({
+        position: { lat, lng },
+        map: googleMapRef.current,
+        title: label,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: size,
+          fillColor: '#b1511d',
+          fillOpacity: 0.85,
+          strokeColor: '#fff',
+          strokeWeight: 2,
+        },
+        label: {
+          text: String(locationPets.length),
+          color: '#fff',
+          fontSize: '11px',
+          fontWeight: 'bold',
+        },
+      });
+
+      const infoContent = `
+        <div style="min-width:160px;font-family:sans-serif">
+          <div style="font-weight:600;margin-bottom:4px">${label}</div>
+          <div style="color:#666;font-size:12px;margin-bottom:6px">${locationPets.length} pet${locationPets.length !== 1 ? 's' : ''}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px">
+            ${locationPets.slice(0, 5).map(p => `
+              <button data-pet-id="${p.id}" style="font-size:11px;background:#fde8d8;color:#b1511d;border:none;border-radius:4px;padding:2px 6px;cursor:pointer">
+                ${p.name}
+              </button>`).join('')}
+            ${locationPets.length > 5 ? `<span style="font-size:11px;color:#999">+${locationPets.length - 5} more</span>` : ''}
+          </div>
+        </div>`;
+
+      const infoWindow = new google.maps.InfoWindow({ content: infoContent });
+
+      marker.addListener('click', () => {
+        markersRef.current.forEach(m => m._iw?.close());
+        infoWindow.open(googleMapRef.current, marker);
+        marker._iw = infoWindow;
+
+        google.maps.event.addListenerOnce(infoWindow, 'domready', () => {
+          document.querySelectorAll('[data-pet-id]').forEach(btn => {
+            const pet = locationPets.find(p => p.id === btn.dataset.petId);
+            if (pet) btn.addEventListener('click', () => onPetSelect?.(pet));
+          });
+        });
+      });
+
+      markersRef.current.push(marker);
+      bounds.extend({ lat, lng });
+    });
+
+    if (markers.length === 1) {
+      googleMapRef.current.setCenter({ lat: markers[0].lat, lng: markers[0].lng });
+      googleMapRef.current.setZoom(8);
+    } else {
+      googleMapRef.current.fitBounds(bounds, 40);
+    }
+  }, [mapsReady, markers]);
+
+  if (!mapsReady || markers.length === 0) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-6 min-h-[400px] flex items-center justify-center">
         <div className="text-center space-y-2 text-muted-foreground">
           <MapPin className="w-10 h-10 mx-auto text-slate-300" />
-          <p className="text-sm">No location data available</p>
-          <p className="text-xs text-slate-400">Pets need a city and state to appear on the map</p>
+          <p className="text-sm">{!mapsReady ? 'Loading map…' : 'No location data available'}</p>
+          {mapsReady && <p className="text-xs text-slate-400">Pets need a city and state to appear on the map</p>}
         </div>
       </div>
     );
   }
-
-  // Build a static map URL with markers for each location (up to 20 — Static Maps limit per style)
-  const topGroups = groups.slice(0, 20);
-  const markerParams = topGroups
-    .map(g => {
-      // Prefer lat/lng when stored; fall back to address string
-      const location = (g.lat && g.lng)
-        ? `${g.lat},${g.lng}`
-        : `${g.city}${g.state ? ', ' + g.state : ''}, USA`;
-      // Encode only the location string, keep | and : unencoded (Static Maps API requires them)
-      return `markers=color:0xb1511d|label:${String(g.pets.length).charAt(0)}|${encodeURIComponent(location)}`;
-    })
-    .join('&');
-  const staticMapSrc = `/api/static-map?width=800&height=400&zoom=4&lat=38&lng=-96&${markerParams}`;
-
-  const mapped = groups.reduce((n, g) => n + g.pets.length, 0);
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -57,51 +166,10 @@ export default function PetMap({ pets = [], shelterLocMap = {} }) {
           <p className="text-xs text-muted-foreground mt-0.5">Mapped by rescue organization city/state</p>
         </div>
         <span className="text-sm font-semibold bg-orange-100 text-orange-700 px-3 py-1 rounded-full">
-          {mapped} of {pets.length} mapped
+          {markers.reduce((n, m) => n + m.pets.length, 0)} of {pets.length} mapped
         </span>
       </div>
-
-      {/* Static map image */}
-      <img
-        src={staticMapSrc}
-        alt="Pets by location map"
-        className="w-full"
-        style={{ height: 400, objectFit: 'cover' }}
-      />
-
-      {/* Location list below the map */}
-      <div className="px-5 py-4 border-t border-slate-100">
-        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Locations</p>
-        <div className="flex flex-wrap gap-2">
-          {groups.map(g => (
-            <button
-              key={g.key}
-              onClick={() => setSelectedLocation(selectedLocation?.key === g.key ? null : g)}
-              className={`text-xs px-3 py-1.5 rounded-full font-medium transition ${
-                selectedLocation?.key === g.key
-                  ? 'bg-orange-600 text-white'
-                  : 'bg-orange-50 text-orange-700 hover:bg-orange-100'
-              }`}
-            >
-              {g.label} ({g.pets.length})
-            </button>
-          ))}
-        </div>
-
-        {selectedLocation && (
-          <div className="mt-4 p-3 bg-slate-50 rounded-lg">
-            <p className="text-xs font-semibold text-slate-700 mb-2">{selectedLocation.label}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {selectedLocation.pets.slice(0, 10).map(p => (
-                <span key={p.id} className="text-xs bg-orange-100 text-orange-800 px-2 py-0.5 rounded-full">{p.name}</span>
-              ))}
-              {selectedLocation.pets.length > 10 && (
-                <span className="text-xs text-slate-500">+{selectedLocation.pets.length - 10} more</span>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      <div ref={mapRef} style={{ height: '480px', width: '100%' }} />
     </div>
   );
 }
