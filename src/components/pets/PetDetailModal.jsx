@@ -11,7 +11,7 @@ const AGE_LABELS = {
   'Senior': '8+ years'
 };
 
-export default function PetDetailModal({ pet, open, onClose, onContactClick }) {
+export default function PetDetailModal({ pet, open, onClose, onContactClick, rescueInfo }) {
   const navigate = useNavigate();
   const [photoIdx, setPhotoIdx] = useState(0);
 
@@ -232,18 +232,22 @@ export default function PetDetailModal({ pet, open, onClose, onContactClick }) {
             </div>
           )}
 
-          {pet.contact && (
-            <div className="flex items-center gap-2 text-sm">
-              {pet.contact.includes('@') ? (
-                <>
+          {/* Contact info from pet record or rescue profile */}
+          {(pet.contact || rescueInfo?.email || rescueInfo?.phone) && (
+            <div className="space-y-1">
+              {(pet.contact || rescueInfo?.email) && (
+                <div className="flex items-center gap-2 text-sm">
                   <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <a href={`mailto:${pet.contact}`} className="text-primary hover:underline">{pet.contact}</a>
-                </>
-              ) : (
-                <>
+                  <a href={`mailto:${pet.contact || rescueInfo.email}`} className="text-primary hover:underline">
+                    {pet.contact || rescueInfo.email}
+                  </a>
+                </div>
+              )}
+              {rescueInfo?.phone && (
+                <div className="flex items-center gap-2 text-sm">
                   <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <a href={`tel:${pet.contact}`} className="text-primary hover:underline">{pet.contact}</a>
-                </>
+                  <a href={`tel:${rescueInfo.phone}`} className="text-primary hover:underline">{rescueInfo.phone}</a>
+                </div>
               )}
             </div>
           )}

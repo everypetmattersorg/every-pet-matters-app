@@ -81,6 +81,15 @@ export default function PetDashboard() {
     return map;
   }, [rescues]);
 
+  const rescueInfoMap = useMemo(() => {
+    const map = {};
+    for (const r of rescues) {
+      if (!r.name) continue;
+      map[r.name.toLowerCase()] = r;
+    }
+    return map;
+  }, [rescues]);
+
   const handleManualSync = async () => {
     setSyncing(true);
     await refetch();
@@ -271,7 +280,8 @@ export default function PetDashboard() {
           pet={selectedPet}
           open={showDetail}
           onClose={() => setShowDetail(false)}
-          onContactClick={() => {setShowDetail(false);setShowContact(true);}} />
+          onContactClick={() => {setShowDetail(false);setShowContact(true);}}
+          rescueInfo={rescueInfoMap[(selectedPet?.rescue_name || selectedPet?.source || '').toLowerCase()]} />
         
           <ContactModal
           pet={selectedPet}
