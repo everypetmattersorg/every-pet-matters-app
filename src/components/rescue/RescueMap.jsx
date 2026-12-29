@@ -35,7 +35,7 @@ export default function RescueMap({ latitude, longitude, rescueName, address }) 
   }
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+    <div className="relative rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
       <div ref={mapRef} style={{ height: '320px', width: '100%' }} />
       {error && (
         <div className="absolute inset-0 bg-slate-100 flex items-center justify-center rounded-2xl">

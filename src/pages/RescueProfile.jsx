@@ -34,7 +34,7 @@ export default function RescueProfile() {
 
   const resolvedEmail = rescueEmail || rescueByName?.email;
 
-  const { data: rescue = null } = useQuery({
+  const { data: rescue = null, isLoading: rescueLoading } = useQuery({
     queryKey: ["rescue", resolvedEmail, rescueName],
     queryFn: () => resolvedEmail
       ? base44.entities.Rescue.filter({ email: resolvedEmail }, "-updated_date", 1).then(r => r[0] || null)
@@ -44,11 +44,13 @@ export default function RescueProfile() {
 
   const resolvedName = rescue?.name || rescueName;
 
-  const { data: pets = [], isLoading } = useQuery({
+  const { data: pets = [], isLoading: petsLoading } = useQuery({
     queryKey: ["rescuePets", resolvedName],
     queryFn: () => base44.entities.Pet.filter({ rescue_name: resolvedName }, "-created_date", 200),
     enabled: !!resolvedName,
   });
+
+  const isLoading = rescueLoading || (!rescue && (!!resolvedEmail || !!rescueName));
 
   const { data: events = [] } = useQuery({
     queryKey: ["rescueEvents", resolvedEmail],
