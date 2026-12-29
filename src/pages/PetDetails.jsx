@@ -201,7 +201,7 @@ export default function PetDetails() {
                 <PetPillTags pet={pet} source="pet" />
                 <div className="absolute top-4 left-4">
                   {isAdoptable ? (
-                    <Badge className="bg-orange-100 text-orange-700 border border-orange-200 font-semibold px-4 py-2 text-sm uppercase tracking-wide">
+                    <Badge className="bg-orange-500 text-white border-0 font-semibold px-4 py-2 text-sm uppercase tracking-wide pointer-events-none">
                       {pet.shelter_status}
                     </Badge>
                   ) : (
