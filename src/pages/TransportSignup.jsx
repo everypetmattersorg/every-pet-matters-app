@@ -43,6 +43,9 @@ export default function TransportSignup() {
     volunteer_name: '',
     volunteer_email: '',
     volunteer_phone: '',
+    vehicle_make: '',
+    vehicle_model: '',
+    vehicle_color: '',
     notes: '',
   });
 
@@ -68,6 +71,7 @@ export default function TransportSignup() {
     e.preventDefault();
     if (!form.need_type) return toast.error('Please select what you can help with.');
     if (!form.volunteer_name.trim() || !form.volunteer_email.trim()) return toast.error('Name and email are required.');
+    if (!form.volunteer_phone.trim()) return toast.error('Phone number is required.');
     setSubmitting(true);
     try {
       const payload = {
@@ -75,7 +79,10 @@ export default function TransportSignup() {
         need_type: form.need_type,
         volunteer_name: form.volunteer_name.trim(),
         volunteer_email: form.volunteer_email.trim(),
-        volunteer_phone: form.volunteer_phone.trim() || null,
+        volunteer_phone: form.volunteer_phone.trim(),
+        vehicle_make: form.vehicle_make.trim() || null,
+        vehicle_model: form.vehicle_model.trim() || null,
+        vehicle_color: form.vehicle_color.trim() || null,
         notes: form.notes.trim() || null,
         status: 'pending',
       };
@@ -308,13 +315,38 @@ export default function TransportSignup() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Phone <span className="text-slate-400 font-normal">(optional)</span></Label>
+              <Label>Phone *</Label>
               <Input
                 type="tel"
                 value={form.volunteer_phone}
                 onChange={e => setForm(f => ({ ...f, volunteer_phone: e.target.value }))}
                 placeholder="(555) 123-4567"
+                required
               />
+              <p className="text-xs text-slate-500 leading-relaxed">
+                By choosing to sign up for a transport volunteer slot, please note that we will share your contact info with others in your transport group to ensure you have ways to efficiently communicate for dropoff and pickup.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Vehicle <span className="text-slate-400 font-normal">(optional)</span></Label>
+              <div className="grid grid-cols-3 gap-2">
+                <Input
+                  value={form.vehicle_make}
+                  onChange={e => setForm(f => ({ ...f, vehicle_make: e.target.value }))}
+                  placeholder="Make"
+                />
+                <Input
+                  value={form.vehicle_model}
+                  onChange={e => setForm(f => ({ ...f, vehicle_model: e.target.value }))}
+                  placeholder="Model"
+                />
+                <Input
+                  value={form.vehicle_color}
+                  onChange={e => setForm(f => ({ ...f, vehicle_color: e.target.value }))}
+                  placeholder="Color"
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5">

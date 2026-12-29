@@ -973,6 +973,9 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
                         <span className="text-slate-500 ml-2 capitalize text-xs">· {s.need_type}</span>
                         {s.volunteer_phone && <p className="text-xs text-slate-400">{s.volunteer_phone}</p>}
                         {s.volunteer_email && <p className="text-xs text-slate-400">{s.volunteer_email}</p>}
+                        {(s.vehicle_make || s.vehicle_model || s.vehicle_color) && (
+                          <p className="text-xs text-slate-400">🚗 {[s.vehicle_color, s.vehicle_make, s.vehicle_model].filter(Boolean).join(' ')}</p>
+                        )}
                         {s.notes && <p className="text-xs text-slate-400 italic mt-0.5">"{s.notes}"</p>}
                       </div>
                       <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full font-medium ${
