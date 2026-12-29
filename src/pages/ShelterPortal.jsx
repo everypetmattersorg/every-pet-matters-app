@@ -264,7 +264,7 @@ export default function ShelterPortal() {
     await base44.auth.updateMe({
       title: profileForm.title,
       phone: profileForm.phone,
-      photo_url: profileForm.photo_url,
+      avatar_url: profileForm.photo_url,
       affiliated_organization: profileForm.affiliated_organization,
       bio: profileForm.bio
     });

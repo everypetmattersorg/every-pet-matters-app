@@ -102,7 +102,7 @@ export default function UserProfile() {
     await base44.auth.updateMe({
       title: form.title,
       phone: form.phone,
-      photo_url: form.photo_url,
+      avatar_url: form.photo_url,
       affiliated_organization: newOrg,
       organization_address: form.organization_address,
       bio: form.bio,
