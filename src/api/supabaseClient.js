@@ -115,9 +115,10 @@ function createEntityClient(entityName) {
     },
 
     update: async (id, payload) => {
-      const { data, error } = await supabase.from(table).update(payload).eq('id', id).select().single();
+      const { data, error } = await supabase.from(table).update(payload).eq('id', id).select();
       if (error) throw error;
-      return data;
+      if (!data?.length) throw new Error('Update failed: no rows matched. You may not have permission to edit this record.');
+      return data[0];
     },
 
     delete: async (id) => {

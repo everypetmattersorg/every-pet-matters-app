@@ -76,10 +76,13 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
       setLoading(true);
       setError(null);
 
+      // Strip read-only / auto-generated fields before sending to Supabase
+      const { id, created_date, updated_date, created_by, ...payload } = formData;
+
       if (rescue?.id) {
-        await base44.entities.Rescue.update(rescue.id, formData);
+        await base44.entities.Rescue.update(rescue.id, payload);
       } else {
-        await base44.entities.Rescue.create({ ...formData, email: formData.email || userEmail });
+        await base44.entities.Rescue.create({ ...payload, email: payload.email || userEmail });
       }
 
       setSuccess(true);
