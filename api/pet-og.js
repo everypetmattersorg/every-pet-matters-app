@@ -31,7 +31,16 @@ export default async function handler(req, res) {
     ? (pet.description?.slice(0, 200) || `${pet.name} is a ${[pet.breed, pet.pet_type].filter(Boolean).join(' ')} available through ${pet.rescue_name || pet.source || 'a rescue'}.`)
     : 'Find adoptable pets from rescues and shelters across the network.';
 
-  const image = pet?.photo_url || 'https://everypetmatters.org/images/e47a94797_every_pet_logos__1_.png';
+  let siteOgImage = 'https://everypetmatters.org/images/e47a94797_every_pet_logos__1_.png';
+  try {
+    const sr = await fetch(
+      `${supabaseUrl}/rest/v1/site_settings?id=eq.global&select=og_image_url&limit=1`,
+      { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } }
+    );
+    const srows = await sr.json();
+    if (srows?.[0]?.og_image_url) siteOgImage = srows[0].og_image_url;
+  } catch {}
+  const image = pet?.photo_url || siteOgImage;
 
   const e = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

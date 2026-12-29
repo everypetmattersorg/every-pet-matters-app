@@ -26,6 +26,7 @@ import AuditLogSection from '@/components/shelter/AuditLogSection';
 import OrganizationManager from '@/components/admin/OrganizationManager';
 import PetAssignmentManager from '@/components/admin/PetAssignmentManager';
 import ShelterConnectionsManager from '@/components/admin/ShelterConnectionsManager';
+import SiteSettingsTab from '@/components/admin/SiteSettingsTab';
 
 // ─── Status config ───────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
@@ -516,7 +517,7 @@ export default function AdminDashboard() {
 
       <div className="max-w-5xl mx-auto px-4 py-6">
          <Tabs defaultValue="users">
-           <TabsList className="grid w-full grid-cols-7 mb-6">
+           <TabsList className="grid w-full grid-cols-8 mb-6">
              <TabsTrigger value="users"><Users className="w-4 h-4 mr-1.5" /> Users</TabsTrigger>
              <TabsTrigger value="organizations">🏢 Orgs</TabsTrigger>
              <TabsTrigger value="pets">🐾 Pets</TabsTrigger>
@@ -524,6 +525,7 @@ export default function AdminDashboard() {
              <TabsTrigger value="analytics"><BarChart3 className="w-4 h-4 mr-1.5" /> Analytics</TabsTrigger>
              <TabsTrigger value="connections"><Wifi className="w-4 h-4 mr-1.5" /> Connections</TabsTrigger>
              <TabsTrigger value="logs"><Clock className="w-4 h-4 mr-1.5" /> Logs</TabsTrigger>
+             <TabsTrigger value="site">🌐 Site</TabsTrigger>
            </TabsList>
 
           <TabsContent value="users"><UsersTab currentUser={user} /></TabsContent>
@@ -533,6 +535,7 @@ export default function AdminDashboard() {
           <TabsContent value="analytics"><AnalyticsTab /></TabsContent>
           <TabsContent value="connections"><ConnectionsTab /></TabsContent>
           <TabsContent value="logs"><SyncLogsTab /></TabsContent>
+          <TabsContent value="site"><SiteSettingsTab /></TabsContent>
         </Tabs>
       </div>
     </div>
