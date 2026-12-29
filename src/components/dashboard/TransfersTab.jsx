@@ -57,6 +57,8 @@ function buildShareMessage(run, animals) {
   if (!run.driver_name) openNeeds.push('🚗 Transport Driver');
   if (animals.some(a => !a.foster_name && !a.external_contact_name)) openNeeds.push('🏠 Foster Home');
 
+  const signupLink = `https://everypetmatters.org/TransportSignup?run=${run.id}`;
+
   return `🐾 Transport Run: ${run.run_name}
 📅 Date: ${date}
 📍 From: ${run.pickup_location || run.shelter_source || 'TBD'} → ${run.dropoff_location || run.receiving_org_name || 'TBD'}
@@ -65,7 +67,8 @@ Animals:
 ${animalList}
 
 ${openNeeds.length ? `Needs Help With:\n${openNeeds.join('\n')}\n` : ''}${run.notes ? `Notes: ${run.notes}\n` : ''}
-Can you help? Reply here or contact ${run.coordinator_name || 'the coordinator'}.`;
+Can you help? Sign up here: ${signupLink}
+Or reply here / contact ${run.coordinator_name || 'the coordinator'}.`;
 }
 
 function ShareModal({ run, animals, rescueEmail, onClose }) {
@@ -122,12 +125,12 @@ function ShareModal({ run, animals, rescueEmail, onClose }) {
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Share Transport Run</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="bg-slate-50 rounded-xl p-4 text-sm whitespace-pre-wrap font-mono text-slate-700 max-h-48 overflow-y-auto border">
+          <div className="bg-slate-50 rounded-xl p-4 text-sm whitespace-pre-wrap font-mono text-slate-700 max-h-72 overflow-y-auto border">
             {message}
           </div>
 
