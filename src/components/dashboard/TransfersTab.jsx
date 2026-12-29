@@ -1240,7 +1240,7 @@ export default function TransfersTab({ rescueEmail, isAdmin = false }) {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-xl font-bold" style={{ color: '#0F3D1F' }}>Transfer Logistics</h2>
+          <h2 className="text-xl font-bold" style={{ color: '#0F3D1F' }}>Transport Logistics</h2>
           <p className="text-sm text-slate-500 mt-0.5">Coordinate transport runs and notify your network</p>
         </div>
         <Button onClick={() => setShowRunForm(true)} className="rounded-xl gap-2" style={{ background: '#0F3D1F' }}>
