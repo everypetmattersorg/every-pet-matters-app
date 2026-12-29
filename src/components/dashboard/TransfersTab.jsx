@@ -17,6 +17,14 @@ import { toast } from "sonner";
 import { createPageUrl } from "@/utils";
 
 
+const fmtTime = (t) => {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const hour = h % 12 || 12;
+  return `${hour}:${String(m).padStart(2, '0')} ${ampm}`;
+};
+
 const STATUS_COLORS = {
   pending:    { bg: '#FEF3C7', text: '#92400E', label: 'Pending' },
   confirmed:  { bg: '#DBEAFE', text: '#1E40AF', label: 'Confirmed' },
@@ -613,7 +621,7 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
             {needsFosters && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">Needs Fosters</span>}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" style={{ color: '#2B5242' }}>
-            {date && <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{date}{firstLeg?.pickup_time ? ` · ${firstLeg.pickup_time}` : ''}</span>}
+            {date && <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{date}{firstLeg?.pickup_time ? ` · ${fmtTime(firstLeg.pickup_time)}` : ''}</span>}
             {(firstLeg?.pickup_name || lastLeg?.dropoff_name) && (
               <span className="flex items-center gap-1 flex-wrap">
                 <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -680,12 +688,12 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
                         <div className="flex items-center gap-1 min-w-0">
                           <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
                           <span className="font-medium truncate" style={{ color: '#0F3D1F' }}>{leg.pickup_name || leg.pickup_address || '?'}</span>
-                          {leg.pickup_time && <span className="text-slate-400 text-xs shrink-0">@ {leg.pickup_time}</span>}
+                          {leg.pickup_time && <span className="text-slate-400 text-xs shrink-0">@ {fmtTime(leg.pickup_time)}</span>}
                         </div>
                         <ArrowRight className="w-3 h-3 text-slate-300 shrink-0" />
                         <div className="flex items-center gap-1 min-w-0">
                           <span className="font-medium truncate" style={{ color: '#0F3D1F' }}>{leg.dropoff_name || leg.dropoff_address || '?'}</span>
-                          {leg.dropoff_time && <span className="text-slate-400 text-xs shrink-0">@ {leg.dropoff_time}</span>}
+                          {leg.dropoff_time && <span className="text-slate-400 text-xs shrink-0">@ {fmtTime(leg.dropoff_time)}</span>}
                         </div>
                       </div>
                     </div>

@@ -7,6 +7,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Truck, Calendar, MapPin, ArrowRight, CheckCircle2 } from 'lucide-react';
+
+const fmtTime = (t) => {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const hour = h % 12 || 12;
+  return `${hour}:${String(m).padStart(2, '0')} ${ampm}`;
+};
 import { createPageUrl } from '@/utils';
 import { toast } from 'sonner';
 
@@ -152,10 +160,10 @@ export default function TransportSignup() {
                   <div className="px-3 py-2 bg-slate-50 flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-bold text-slate-400 uppercase shrink-0">Leg {i + 1}</span>
                     <span className="font-medium text-slate-800">{leg.pickup_name || leg.pickup_address || '?'}</span>
-                    {leg.pickup_time && <span className="text-slate-400 text-xs">@ {leg.pickup_time}</span>}
+                    {leg.pickup_time && <span className="text-slate-400 text-xs">@ {fmtTime(leg.pickup_time)}</span>}
                     <ArrowRight className="w-3 h-3 text-slate-300 shrink-0" />
                     <span className="font-medium text-slate-800">{leg.dropoff_name || leg.dropoff_address || '?'}</span>
-                    {leg.dropoff_time && <span className="text-slate-400 text-xs">@ {leg.dropoff_time}</span>}
+                    {leg.dropoff_time && <span className="text-slate-400 text-xs">@ {fmtTime(leg.dropoff_time)}</span>}
                   </div>
                   {(leg.pickup_address || leg.dropoff_address) && (
                     <div className="px-3 py-1.5 text-xs text-slate-500 flex flex-wrap gap-x-4">
