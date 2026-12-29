@@ -25,7 +25,7 @@ const statusColors = {
   reunited: 'bg-violet-100 text-violet-700 border-violet-200'
 };
 
-export default function PetCard({ pet }) {
+export default function PetCard({ pet, petType = 'lost_found' }) {
   const navigate = useNavigate();
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showFocalPicker, setShowFocalPicker] = useState(false);
@@ -41,7 +41,7 @@ export default function PetCard({ pet }) {
           const favorites = await base44.entities.Favorite.filter({
             user_email: currentUser.email,
             pet_id: pet.id,
-            pet_type: 'lost_found'
+            pet_type: petType
           });
           setIsFavorited(favorites.length > 0);
         }
@@ -58,7 +58,7 @@ export default function PetCard({ pet }) {
         const favorites = await base44.entities.Favorite.filter({
           user_email: user.email,
           pet_id: pet.id,
-          pet_type: 'lost_found'
+          pet_type: petType
         });
         if (favorites.length > 0) {
           await base44.entities.Favorite.delete(favorites[0].id);
@@ -67,7 +67,7 @@ export default function PetCard({ pet }) {
         await base44.entities.Favorite.create({
           user_email: user.email,
           pet_id: pet.id,
-          pet_type: 'lost_found'
+          pet_type: petType
         });
       }
     },

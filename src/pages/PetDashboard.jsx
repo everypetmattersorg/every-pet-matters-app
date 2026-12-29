@@ -251,6 +251,7 @@ export default function PetDashboard() {
             <PetCard
               key={pet.id}
               pet={pet}
+              petType="adoptable"
               distance={distance}
               onStatusUpdate={() => refetch()}
               onOpenDetail={(p) => {setSelectedPet(p);setShowDetail(true);}}

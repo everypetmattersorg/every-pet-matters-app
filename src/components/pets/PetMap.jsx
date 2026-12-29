@@ -147,18 +147,7 @@ export default function PetMap({ pets = [], shelterLocMap = {}, onPetSelect }) {
     }
   }, [mapsReady, markers]);
 
-  if (mapsError || (!mapsReady && markers.length === 0)) {
-    return (
-      <div className="bg-white rounded-xl border border-slate-200 p-6 min-h-[400px] flex items-center justify-center">
-        <div className="text-center space-y-2 text-muted-foreground">
-          <MapPin className="w-10 h-10 mx-auto text-slate-300" />
-          <p className="text-sm">{mapsError ? 'Map unavailable' : !mapsReady ? 'Loading map…' : 'No location data available'}</p>
-          {mapsError && <p className="text-xs text-slate-400">{mapsError}</p>}
-          {!mapsError && mapsReady && <p className="text-xs text-slate-400">Pets need a city and state to appear on the map</p>}
-        </div>
-      </div>
-    );
-  }
+  const noData = mapsReady && markers.length === 0;
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -171,7 +160,23 @@ export default function PetMap({ pets = [], shelterLocMap = {}, onPetSelect }) {
           {markers.reduce((n, m) => n + m.pets.length, 0)} of {pets.length} mapped
         </span>
       </div>
-      <div ref={mapRef} style={{ height: '480px', width: '100%' }} />
+
+      {/* Always render the map div so mapRef is mounted and Google Maps can initialize */}
+      <div className="relative">
+        <div ref={mapRef} style={{ height: '480px', width: '100%' }} />
+        {(mapsError || !mapsReady || noData) && (
+          <div className="absolute inset-0 bg-slate-50 flex items-center justify-center">
+            <div className="text-center space-y-2 text-muted-foreground">
+              <MapPin className="w-10 h-10 mx-auto text-slate-300" />
+              <p className="text-sm">
+                {mapsError ? 'Map unavailable' : noData ? 'No location data available' : 'Loading map…'}
+              </p>
+              {mapsError && <p className="text-xs text-slate-400">{mapsError}</p>}
+              {noData && <p className="text-xs text-slate-400">Pets need a city and state to appear on the map</p>}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
