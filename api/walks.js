@@ -608,8 +608,8 @@ async function adminAction(req, body) {
           await sendEmail(vol.email, `Your dog walk on ${dateStr} has been cancelled`, [
             `Hi ${vol.name?.split(' ')[0] || vol.name || 'there'},`,
             `Your upcoming dog walk on ${when} at ${program.shelter_name || program.name} has been cancelled by the coordinator.`,
-            `If you have questions or would like to reschedule, please reach out to the shelter directly.`,
-            `Thank you for your support of Every Pet Matters!`,
+            `If you have questions or would like to reschedule, please contact us at friendsofsnowflakeas@gmail.com.`,
+            `Thank you for supporting your local shelter and rescue!`,
           ]);
         }
       }
