@@ -188,10 +188,22 @@ export default function PetDetails() {
     );
   }
 
+  // ShelterLuv adoptable pets use different fields
+  const isAdoptable = !pet.status && !!pet.shelter_status;
+  const displayStatus = pet.status || (isAdoptable ? 'adoptable' : null);
+  const displayLocation = pet.location
+    || (pet.rescue_city ? [pet.rescue_city, pet.rescue_state].filter(Boolean).join(', ') : null)
+    || (rescue?.city ? [rescue.city, rescue.state].filter(Boolean).join(', ') : null);
+  const displayDate = pet.date_lost_found || pet.created_date;
+  const displayLat = pet.latitude || pet._lat || (rescue?.latitude ? parseFloat(rescue.latitude) : null);
+  const displayLng = pet.longitude || pet._lng || (rescue?.longitude ? parseFloat(rescue.longitude) : null);
+  const headerGradient = statusBgColors[pet.status] || 'from-orange-500 to-orange-600';
+  const statusBadgeClass = statusColors[pet.status] || 'bg-orange-100 text-orange-700 border-orange-200';
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
       {/* Header */}
-      <div className={`bg-gradient-to-r ${statusBgColors[pet.status]} text-white`}>
+      <div className={`bg-gradient-to-r ${headerGradient} text-white`}>
         <div className="max-w-4xl mx-auto px-4 py-6">
           <Button 
             variant="outline"
@@ -224,8 +236,8 @@ export default function PetDetails() {
                 )}
                 <PetPillTags pet={pet} source="pet" />
                 <div className="absolute top-4 left-4">
-                  <Badge className={`${statusColors[pet.status]} border font-semibold px-4 py-2 text-sm uppercase tracking-wide`}>
-                    {pet.status}
+                  <Badge className={`${statusBadgeClass} border font-semibold px-4 py-2 text-sm uppercase tracking-wide`}>
+                    {pet.shelter_status || pet.status}
                   </Badge>
                 </div>
               </div>
@@ -259,17 +271,17 @@ export default function PetDetails() {
                     <MapPin className="w-5 h-5 text-slate-400" />
                     <div>
                       <p className="text-xs text-slate-400 uppercase tracking-wide">Location</p>
-                      <p className="font-medium text-slate-700">{pet.location}</p>
+                      <p className="font-medium text-slate-700">{displayLocation || 'Not specified'}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-xl">
                     <Calendar className="w-5 h-5 text-slate-400" />
                     <div>
                       <p className="text-xs text-slate-400 uppercase tracking-wide">
-                        {pet.status === 'lost' ? 'Lost On' : 'Found On'}
+                        {pet.status === 'lost' ? 'Lost On' : isAdoptable ? 'Listed On' : 'Found On'}
                       </p>
                       <p className="font-medium text-slate-700">
-                        {pet.date_lost_found ? format(new Date(pet.date_lost_found), 'MMMM d, yyyy') : 'Date not available'}
+                        {displayDate ? format(new Date(displayDate), 'MMMM d, yyyy') : 'Date not available'}
                       </p>
                     </div>
                   </div>
@@ -346,16 +358,16 @@ export default function PetDetails() {
                 </Card>
 
             {/* Map */}
-            {pet.latitude && pet.longitude && (
+            {displayLat && displayLng && (
               <Card className="border-0 shadow-lg overflow-hidden">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg font-semibold text-slate-800 flex items-center gap-2">
                     <MapPin className="w-5 h-5 text-rose-500" />
-                    {pet.status === 'lost' ? 'Last Known Location' : 'Found Location'}
+                    {pet.status === 'lost' ? 'Last Known Location' : isAdoptable ? 'Shelter Location' : 'Found Location'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <PetLocationMap lat={pet.latitude} lng={pet.longitude} label={pet.status === 'lost' ? 'Last seen here' : 'Found here'} location={pet.location} />
+                  <PetLocationMap lat={displayLat} lng={displayLng} label={pet.status === 'lost' ? 'Last seen here' : isAdoptable ? (rescue?.name || pet.rescue_name) : 'Found here'} location={displayLocation} />
                 </CardContent>
               </Card>
             )}
