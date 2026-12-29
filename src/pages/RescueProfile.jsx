@@ -1,28 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from '@/api/supabaseClient';
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Mail, Phone, Globe, MapPin, Heart, ArrowLeft, Users, Calendar, Star, Search } from "lucide-react";
+import { Mail, Phone, Globe, MapPin, Heart, ArrowLeft, Users, Calendar, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import AdoptablePetCard from "@/components/adopt/AdoptablePetCard";
+import PetCard from "@/components/pets/PetCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import VolunteerModal from "@/components/rescue/VolunteerModal";
 import RescueMap from "@/components/rescue/RescueMap";
 import EventCard from "@/components/rescue/EventCard";
 import RescueGallery from "@/components/rescue/RescueGallery";
-import RescueReviewForm from "@/components/rescue/RescueReviewForm";
-import RescueReviewCard from "@/components/rescue/RescueReviewCard";
-import DonationProgressCard from "@/components/donations/DonationProgressCard";
-import DonationForm from "@/components/donations/DonationForm";
 
 export default function RescueProfile() {
   const [searchParams] = useSearchParams();
   const rescueEmail = searchParams.get("email");
   const rescueName = searchParams.get("name");
   const [showVolunteerModal, setShowVolunteerModal] = useState(false);
-  const [showReviewForm, setShowReviewForm] = useState(false);
   const [petSearchQuery, setPetSearchQuery] = useState("");
   const [petFilters, setPetFilters] = useState({
     species: [],
@@ -39,14 +34,6 @@ export default function RescueProfile() {
 
   const resolvedEmail = rescueEmail || rescueByName?.email;
 
-  const { data: pets = [], isLoading } = useQuery({
-    queryKey: ["rescuePets", resolvedEmail, rescueName],
-    queryFn: () => resolvedEmail
-      ? base44.entities.AdoptablePet.filter({ rescue_email: resolvedEmail }, "-created_date", 100)
-      : base44.entities.AdoptablePet.filter({ rescue_name: rescueName }, "-created_date", 100),
-    enabled: !!resolvedEmail || !!rescueName,
-  });
-
   const { data: rescue = null } = useQuery({
     queryKey: ["rescue", resolvedEmail, rescueName],
     queryFn: () => resolvedEmail
@@ -55,29 +42,19 @@ export default function RescueProfile() {
     enabled: !!resolvedEmail || !!rescueByName,
   });
 
+  const resolvedName = rescue?.name || rescueName;
+
+  const { data: pets = [], isLoading } = useQuery({
+    queryKey: ["rescuePets", resolvedName],
+    queryFn: () => base44.entities.Pet.filter({ rescue_name: resolvedName }, "-created_date", 200),
+    enabled: !!resolvedName,
+  });
+
   const { data: events = [] } = useQuery({
     queryKey: ["rescueEvents", resolvedEmail],
     queryFn: () => base44.entities.RescueEvent.filter({ rescue_email: resolvedEmail }, "-event_date", 10),
     enabled: !!resolvedEmail,
   });
-
-  const { data: reviews = [], refetch: refetchReviews } = useQuery({
-    queryKey: ["rescueReviews", resolvedEmail],
-    queryFn: () => base44.entities.RescueReview.filter({ rescue_email: resolvedEmail }, "-created_date", 50),
-    enabled: !!resolvedEmail,
-  });
-
-  const { data: donationGoals = [] } = useQuery({
-    queryKey: ["donationGoals", resolvedEmail],
-    queryFn: () => base44.entities.DonationGoal.filter({ rescue_email: resolvedEmail, is_active: true }, "-created_date", 10),
-    enabled: !!resolvedEmail,
-  });
-
-  const [showDonationForm, setShowDonationForm] = useState(false);
-
-  const avgRating = reviews.length > 0 
-    ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-    : null;
 
   // Filter adoptable pets
   const filteredPets = pets.filter(pet => {
@@ -115,28 +92,7 @@ export default function RescueProfile() {
     );
   }
 
-  // Build a shelterLocMap for pet cards using the rescue's city/state
-  const rescueLocMap = useMemo(() => {
-    if (!rescue) return {};
-    const info = { city: rescue.city || '', state: rescue.state || '' };
-    const m = {};
-    if (rescue.name) m[rescue.name.toLowerCase()] = info;
-    // Also index by any rescue_name or source values on the pets
-    for (const p of pets) {
-      if (p.rescue_name) m[p.rescue_name.toLowerCase()] = info;
-      if (p.source) m[p.source.toLowerCase()] = info;
-    }
-    return m;
-  }, [rescue, pets]);
-
-  const basicRescueInfo = pets[0] ? {
-    name: pets[0].rescue_name,
-    email: pets[0].rescue_email,
-    phone: pets[0].rescue_phone,
-    website: pets[0].rescue_website,
-  } : null;
-
-  const rescueData = rescue || basicRescueInfo;
+  const rescueData = rescue;
 
   return (
     <div className="min-h-screen" style={{ background: '#FAF5F0' }}>
@@ -371,9 +327,9 @@ export default function RescueProfile() {
 
                 {/* Map */}
                 {(rescue?.latitude && rescue?.longitude) && (
-                  <RescueMap 
-                    latitude={rescue.latitude} 
-                    longitude={rescue.longitude}
+                  <RescueMap
+                    latitude={parseFloat(rescue.latitude)}
+                    longitude={parseFloat(rescue.longitude)}
                     rescueName={rescueData.name}
                     address={rescue.address}
                   />
@@ -393,40 +349,6 @@ export default function RescueProfile() {
                     <EventCard key={event.id} event={event} />
                   ))}
                 </div>
-              </div>
-            )}
-
-            {/* Donation Goals Section */}
-            {donationGoals.length > 0 && (
-              <div className="mb-12">
-                <h2 className="text-2xl font-bold text-slate-900 mb-6">Support Our Mission</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {donationGoals.map(goal => (
-                    <DonationProgressCard key={goal.id} goal={goal} />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* General Donation Section */}
-            {!donationGoals.length || showDonationForm ? (
-              <div className="mb-12">
-                <div className="bg-white rounded-2xl shadow-lg p-8">
-                  <h2 className="text-2xl font-bold text-slate-900 mb-6">Make a Donation</h2>
-                  <DonationForm 
-                    rescue={rescueData} 
-                    onDonationComplete={() => setShowDonationForm(false)}
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="mb-12">
-                <button
-                  onClick={() => setShowDonationForm(true)}
-                  className="w-full bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white font-bold py-4 rounded-2xl transition-all text-lg"
-                >
-                  💝 Make a Donation
-                </button>
               </div>
             )}
 
@@ -547,7 +469,7 @@ export default function RescueProfile() {
                   {filteredPets.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                       {filteredPets.map(pet => (
-                        <AdoptablePetCard key={pet.id} pet={pet} shelterLocMap={rescueLocMap} />
+                        <PetCard key={pet.id} pet={pet} petType="adoptable" />
                       ))}
                     </div>
                   ) : (
@@ -618,65 +540,6 @@ export default function RescueProfile() {
               </div>
             )}
 
-            {/* Reviews Section */}
-            <div className="mb-12">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <div className="flex items-center gap-3 mb-2">
-                    <h2 className="text-2xl font-bold text-slate-900">Community Reviews</h2>
-                    {avgRating && (
-                      <div className="flex items-center gap-1 px-3 py-1 bg-amber-50 rounded-lg">
-                        <div className="flex gap-0.5">
-                          {[...Array(5)].map((_, i) => (
-                            <Star
-                              key={i}
-                              className={`w-4 h-4 ${
-                                i < Math.round(avgRating)
-                                  ? "fill-amber-400 text-amber-400"
-                                  : "text-slate-300"
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        <span className="text-sm font-semibold text-slate-700 ml-1">{avgRating}</span>
-                        <span className="text-xs text-slate-600">({reviews.length})</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <Button
-                  onClick={() => setShowReviewForm(!showReviewForm)}
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  {showReviewForm ? "Cancel" : "Leave a Review"}
-                </Button>
-              </div>
-
-              {showReviewForm && (
-                <div className="mb-6">
-                  <RescueReviewForm
-                    rescue={rescueData}
-                    onReviewAdded={() => {
-                      setShowReviewForm(false);
-                      refetchReviews();
-                    }}
-                    onCancel={() => setShowReviewForm(false)}
-                  />
-                </div>
-              )}
-
-              {reviews.length > 0 ? (
-                <div className="space-y-4">
-                  {reviews.map(review => (
-                    <RescueReviewCard key={review.id} review={review} />
-                  ))}
-                </div>
-              ) : (
-                <div className="bg-slate-50 rounded-lg p-8 text-center">
-                  <p className="text-slate-600">No reviews yet. Be the first to share your experience!</p>
-                </div>
-              )}
-            </div>
           </>
         ) : (
           <div className="text-center py-20">
