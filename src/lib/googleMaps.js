@@ -7,18 +7,25 @@ export function loadGoogleMaps() {
   if (_loadPromise) return _loadPromise;
 
   _loadPromise = (async () => {
-    if (window.google?.maps) return window.google;
+    if (window.google?.maps?.Map) return window.google;
 
     const res = await fetch('/api/maps-config');
     if (!res.ok) throw new Error('Could not load Maps config');
     const { key } = await res.json();
 
     await new Promise((resolve, reject) => {
+      const callbackName = '__googleMapsReady_' + Date.now();
+      window[callbackName] = () => {
+        delete window[callbackName];
+        resolve();
+      };
       const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${key}&libraries=places&loading=async`;
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${key}&libraries=places&loading=async&callback=${callbackName}`;
       script.async = true;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error('Failed to load Google Maps script'));
+      script.onerror = () => {
+        delete window[callbackName];
+        reject(new Error('Failed to load Google Maps script'));
+      };
       document.head.appendChild(script);
     });
 
