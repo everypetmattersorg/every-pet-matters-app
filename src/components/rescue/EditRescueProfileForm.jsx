@@ -60,10 +60,16 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
 
     try {
       setLoading(true);
+      setError(null);
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setFormData(prev => ({ ...prev, [field]: file_url }));
+      // Auto-save the new URL immediately so it persists without requiring Save
+      if (rescue?.id) {
+        await base44.entities.Rescue.update(rescue.id, { [field]: file_url });
+        if (onSaved) onSaved();
+      }
     } catch (err) {
-      setError('Failed to upload image');
+      setError(`Failed to upload image: ${err?.message || 'Please try again.'}`);
       console.error(err);
     } finally {
       setLoading(false);
