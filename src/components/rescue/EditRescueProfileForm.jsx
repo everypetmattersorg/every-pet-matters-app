@@ -76,6 +76,7 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
       setLoading(true);
       setError(null);
 
+      const NUMERIC_FIELDS = ['foster_network_size','shelter_capacity','current_occupancy'];
       const EDITABLE_FIELDS = [
         'name','email','org_type','phone','website','address','city','state','zip',
         'about','mission_statement','services_offered','gallery_photos','gallery_videos',
@@ -85,7 +86,12 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
         'intake_types','open_hours',
       ];
       const payload = Object.fromEntries(
-        EDITABLE_FIELDS.map(k => [k, formData[k] ?? null])
+        EDITABLE_FIELDS.map(k => {
+          let v = formData[k];
+          if (NUMERIC_FIELDS.includes(k)) v = v === '' || v === undefined ? null : Number(v);
+          else if (v === undefined) v = null;
+          return [k, v];
+        })
       );
 
       if (rescue?.id) {
