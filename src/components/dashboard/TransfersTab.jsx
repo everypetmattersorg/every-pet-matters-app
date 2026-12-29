@@ -182,7 +182,16 @@ const BLANK_LEG = () => ({
   notes: '',
 });
 
-function RunForm({ run, existingLegs, rescueEmail, onSaved, onClose }) {
+const BLANK_ANIMAL = () => ({
+  _key: Math.random(),
+  id: null,
+  pet_name: '', pet_species: '', pet_breed: '',
+  foster_name: '', foster_email: '', foster_phone: '',
+  crate_number: '', notes: '',
+  transport_status: 'pending',
+});
+
+function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onClose }) {
   const isEdit = !!run;
   const [form, setForm] = useState({
     run_name: run?.run_name || '',
@@ -201,11 +210,19 @@ function RunForm({ run, existingLegs, rescueEmail, onSaved, onClose }) {
       ? existingLegs.map(l => ({ ...l, _key: Math.random() }))
       : [BLANK_LEG()]
   );
+  const [animals, setAnimals] = useState(
+    existingAnimals?.length
+      ? existingAnimals.map(a => ({ ...a, _key: Math.random() }))
+      : []
+  );
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const setLeg = (i, k, v) => setLegs(ls => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l));
   const addLeg = () => setLegs(ls => [...ls, BLANK_LEG()]);
   const removeLeg = (i) => setLegs(ls => ls.filter((_, idx) => idx !== i));
+  const setAnimal = (i, k, v) => setAnimals(as => as.map((a, idx) => idx === i ? { ...a, [k]: v } : a));
+  const addAnimal = () => setAnimals(as => [...as, BLANK_ANIMAL()]);
+  const removeAnimal = (i) => setAnimals(as => as.filter((_, idx) => idx !== i));
 
   const handleSave = async () => {
     if (!form.run_name) return toast.error('Run name is required');
@@ -238,6 +255,22 @@ function RunForm({ run, existingLegs, rescueEmail, onSaved, onClose }) {
           await supabase.from('transport_legs').update(payload).eq('id', id);
         } else {
           await supabase.from('transport_legs').insert(payload);
+        }
+      }
+
+      // Upsert animals
+      const existingAnimalIds = (existingAnimals || []).map(a => a.id).filter(Boolean);
+      const keptAnimalIds = animals.filter(a => a.id).map(a => a.id);
+      const deletedAnimalIds = existingAnimalIds.filter(id => !keptAnimalIds.includes(id));
+      if (deletedAnimalIds.length) {
+        await supabase.from('transport_animals').delete().in('id', deletedAnimalIds);
+      }
+      for (const animal of animals) {
+        const { _key, id, ...animalData } = animal;
+        if (id) {
+          await supabase.from('transport_animals').update(animalData).eq('id', id);
+        } else {
+          await supabase.from('transport_animals').insert({ ...animalData, run_id: runId });
         }
       }
 
@@ -353,6 +386,63 @@ function RunForm({ run, existingLegs, rescueEmail, onSaved, onClose }) {
                     💡 Tip: set the next leg's pickup to match this drop-off for a smooth handoff.
                   </p>
                 )}
+              </div>
+            ))}
+          </div>
+
+          {/* Animals */}
+          <div className="border-t pt-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold text-sm" style={{ color: '#0F3D1F' }}>
+                Animals {animals.length > 0 && <span className="text-slate-400 font-normal">({animals.length})</span>}
+              </p>
+              <Button size="sm" variant="outline" onClick={addAnimal} className="gap-1 text-xs h-7">
+                <Plus className="w-3 h-3" /> Add Animal
+              </Button>
+            </div>
+            {animals.length === 0 && (
+              <p className="text-xs text-slate-400">No animals added yet. Click "Add Animal" to get started.</p>
+            )}
+            {animals.map((animal, i) => (
+              <div key={animal._key} className="border rounded-xl p-4 space-y-3 bg-slate-50">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Animal {i + 1}</p>
+                  <button onClick={() => removeAnimal(i)} className="p-1 hover:bg-red-50 rounded">
+                    <X className="w-3.5 h-3.5 text-red-400" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-slate-500">Name *</Label>
+                    <Input className="h-9 text-sm" value={animal.pet_name} onChange={e => setAnimal(i, 'pet_name', e.target.value)} placeholder="Pet name" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-slate-500">Species</Label>
+                    <Input className="h-9 text-sm" value={animal.pet_species} onChange={e => setAnimal(i, 'pet_species', e.target.value)} placeholder="Dog, Cat…" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-slate-500">Breed</Label>
+                    <Input className="h-9 text-sm" value={animal.pet_breed} onChange={e => setAnimal(i, 'pet_breed', e.target.value)} placeholder="Breed" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-slate-500">Crate #</Label>
+                    <Input className="h-9 text-sm" value={animal.crate_number} onChange={e => setAnimal(i, 'crate_number', e.target.value)} placeholder="e.g. 3A" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-slate-500">Notes</Label>
+                    <Input className="h-9 text-sm" value={animal.notes} onChange={e => setAnimal(i, 'notes', e.target.value)} placeholder="Medical, behavior, handling…" />
+                  </div>
+                </div>
+                <div className="border-t pt-3 space-y-1">
+                  <p className="text-xs font-semibold text-slate-500">Foster <span className="font-normal">(leave blank if still needed)</span></p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <Input className="h-9 text-sm" value={animal.foster_name} onChange={e => setAnimal(i, 'foster_name', e.target.value)} placeholder="Name" />
+                    <Input className="h-9 text-sm" value={animal.foster_email} onChange={e => setAnimal(i, 'foster_email', e.target.value)} placeholder="Email" />
+                    <Input className="h-9 text-sm" value={animal.foster_phone} onChange={e => setAnimal(i, 'foster_phone', e.target.value)} placeholder="Phone" />
+                  </div>
+                </div>
               </div>
             ))}
           </div>
@@ -975,6 +1065,7 @@ export default function TransfersTab({ rescueEmail }) {
         <RunForm
           run={editingRun}
           existingLegs={editingRun ? legsForRun(editingRun.id) : []}
+          existingAnimals={editingRun ? animalsForRun(editingRun.id) : []}
           rescueEmail={rescueEmail}
           onSaved={() => { setShowRunForm(false); setEditingRun(null); refresh(); }}
           onClose={() => { setShowRunForm(false); setEditingRun(null); }}
