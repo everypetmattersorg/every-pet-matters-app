@@ -185,7 +185,6 @@ function RunForm({ run, existingLegs, rescueEmail, onSaved, onClose }) {
     receiving_contact_phone: run?.receiving_contact_phone || '',
     coordinator_name: run?.coordinator_name || '',
     coordinator_email: run?.coordinator_email || '',
-    vehicle_info: run?.vehicle_info || '',
     notes: run?.notes || '',
     status: run?.status || 'pending',
   });
@@ -270,10 +269,6 @@ function RunForm({ run, existingLegs, rescueEmail, onSaved, onClose }) {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="sm:col-span-2 space-y-1.5">
-              <Label>Vehicle Info</Label>
-              <Input value={form.vehicle_info} onChange={e => set('vehicle_info', e.target.value)} placeholder="e.g. White van, seats 4 crates" />
             </div>
           </div>
 
