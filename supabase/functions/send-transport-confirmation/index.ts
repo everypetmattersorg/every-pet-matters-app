@@ -34,12 +34,37 @@ serve(async (req) => {
       ? new Date(transport_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
       : '';
 
-    let legDetail = '';
+    // Build leg section — pickup and dropoff separately, plus ETA reminder for drivers
+    let legHtml = '';
     if (leg) {
-      const from = leg.pickup_name || leg.pickup_address || '';
-      const to = leg.dropoff_name || leg.dropoff_address || '';
-      const time = leg.pickup_time ? ` at ${fmtTime(leg.pickup_time)}` : '';
-      if (from || to) legDetail = `<p style="margin:12px 0;color:#4a5568;"><strong>Your leg:</strong> ${from}${from && to ? ' → ' : ''}${to}${time}</p>`;
+      const pickupName = leg.pickup_name || leg.pickup_address || '';
+      const pickupAddr = leg.pickup_name && leg.pickup_address ? leg.pickup_address : '';
+      const dropoffName = leg.dropoff_name || leg.dropoff_address || '';
+      const dropoffAddr = leg.dropoff_name && leg.dropoff_address ? leg.dropoff_address : '';
+      const pickupTime = leg.pickup_time ? fmtTime(leg.pickup_time) : '';
+      const dropoffTime = leg.dropoff_time ? fmtTime(leg.dropoff_time) : '';
+
+      legHtml = `
+        <table style="width:100%;border-collapse:collapse;margin:16px 0;background:#f7f9f7;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td style="padding:12px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top;width:50%;">
+              <p style="margin:0 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#6b7280;font-weight:600;">Pickup</p>
+              ${pickupName ? `<p style="margin:0;font-size:14px;font-weight:600;color:#1a202c;">${pickupName}</p>` : ''}
+              ${pickupAddr ? `<p style="margin:2px 0 0;font-size:12px;color:#4a5568;">${pickupAddr}</p>` : ''}
+              ${pickupTime ? `<p style="margin:4px 0 0;font-size:13px;color:#2B5242;font-weight:600;">${pickupTime}</p>` : ''}
+            </td>
+            <td style="padding:12px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top;width:50%;">
+              <p style="margin:0 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#6b7280;font-weight:600;">Your dropoff</p>
+              ${dropoffName ? `<p style="margin:0;font-size:14px;font-weight:600;color:#1a202c;">${dropoffName}</p>` : ''}
+              ${dropoffAddr ? `<p style="margin:2px 0 0;font-size:12px;color:#4a5568;">${dropoffAddr}</p>` : ''}
+              ${dropoffTime ? `<p style="margin:4px 0 0;font-size:13px;color:#2B5242;font-weight:600;">${dropoffTime}</p>` : ''}
+            </td>
+          </tr>
+        </table>
+        <div style="background:#fffbeb;border-left:3px solid #d97706;border-radius:0 6px 6px 0;padding:10px 14px;margin:12px 0 0;">
+          <p style="margin:0;font-size:13px;color:#92400e;">📱 <strong>Heads up:</strong> Please send your transport group a text with your ETA around the halfway point of your drive. It helps everyone coordinate handoffs smoothly!</p>
+        </div>
+      `;
     }
 
     const isConfirmed = status === 'confirmed';
@@ -50,7 +75,7 @@ serve(async (req) => {
     const html = `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1a202c;">
         <div style="background:#2B5242;padding:24px 32px;border-radius:12px 12px 0 0;">
-          <h1 style="color:#fff;margin:0;font-size:20px;">Every Pet Matters</h1>
+          <h1 style="color:#fff;margin:0;font-size:20px;">🐾 Every Pet Matters</h1>
         </div>
         <div style="background:#fff;padding:32px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 12px 12px;">
           <p style="margin:0 0 16px;">Hi ${volunteer_name},</p>
@@ -58,11 +83,11 @@ serve(async (req) => {
             ? `<p style="margin:0 0 16px;">Great news — you've been <strong style="color:#2B5242;">confirmed</strong> as a volunteer for the <strong>${run_name}</strong> transport run!</p>`
             : `<p style="margin:0 0 16px;">We wanted to let you know that your signup for the <strong>${run_name}</strong> transport run has been <strong style="color:#c0392b;">declined</strong> at this time. Thank you for offering to help!</p>`
           }
-          ${dateStr ? `<p style="margin:0 0 8px;color:#4a5568;"><strong>Date:</strong> ${dateStr}</p>` : ''}
-          ${legDetail}
-          ${isConfirmed ? `<p style="margin:16px 0 0;color:#4a5568;">The transport coordinator will be in touch with any additional details. Thank you for helping animals get where they need to go! 🐾</p>` : ''}
+          ${dateStr ? `<p style="margin:0 0 4px;color:#4a5568;"><strong>Date:</strong> ${dateStr}</p>` : ''}
+          ${isConfirmed ? legHtml : ''}
+          ${isConfirmed ? `<p style="margin:20px 0 0;color:#4a5568;font-size:14px;">The transport coordinator will be in touch with any additional details. Thank you for helping animals get where they need to go!</p>` : ''}
           <div style="margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:12px;color:#a0aec0;">
-            Every Pet Matters · everypetmatters.org
+            Every Pet Matters · <a href="https://everypetmatters.org" style="color:#a0aec0;">everypetmatters.org</a>
           </div>
         </div>
       </div>
