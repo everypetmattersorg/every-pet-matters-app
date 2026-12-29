@@ -180,9 +180,21 @@ export default function TransportSignup() {
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Animals on this run</p>
               <div className="flex flex-wrap gap-2">
                 {animals.map(a => (
-                  <span key={a.id} className="text-sm bg-primary/10 text-primary px-3 py-1 rounded-full">
-                    🐾 {a.pet_name}{a.pet_breed ? ` · ${a.pet_breed}` : ''}
-                  </span>
+                  a.source_pet_id ? (
+                    <a
+                      key={a.id}
+                      href={`/PetDetails?id=${a.source_pet_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm bg-primary/10 px-3 py-1 rounded-full hover:bg-primary/20 transition-colors underline-offset-2 flex items-center gap-1"
+                      style={{ color: 'hsl(135,48%,28%)' }}>
+                      🐾 {a.pet_name}{a.pet_size ? ` · ${a.pet_size}` : ''} ↗
+                    </a>
+                  ) : (
+                    <span key={a.id} className="text-sm bg-primary/10 text-primary px-3 py-1 rounded-full">
+                      🐾 {a.pet_name}{a.pet_size ? ` · ${a.pet_size}` : ''}
+                    </span>
+                  )
                 ))}
               </div>
             </div>

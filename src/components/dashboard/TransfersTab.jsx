@@ -46,7 +46,11 @@ const PLATFORMS = [
 function buildShareMessage(run, animals) {
   const date = run.transport_date ? new Date(run.transport_date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : 'TBD';
   const animalList = animals.length
-    ? animals.map(a => `• ${a.pet_name}${a.pet_species ? ` (${a.pet_species})` : ''}`).join('\n')
+    ? animals.map(a => {
+        const species = a.pet_species ? ` (${a.pet_species})` : '';
+        const link = a.source_pet_id ? ` — https://everypetmatters.org/PetDetails?id=${a.source_pet_id}` : '';
+        return `• ${a.pet_name}${species}${link}`;
+      }).join('\n')
     : '• (no animals added yet)';
 
   const openNeeds = [];
