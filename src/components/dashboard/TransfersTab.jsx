@@ -55,7 +55,7 @@ function buildShareMessage(run, animals) {
 
   const openNeeds = [];
   if (!run.driver_name) openNeeds.push('🚗 Transport Driver');
-  if (animals.some(a => !a.foster_name)) openNeeds.push('🏠 Foster Home');
+  if (animals.some(a => !a.foster_name && !a.external_contact_name)) openNeeds.push('🏠 Foster Home');
 
   return `🐾 Transport Run: ${run.run_name}
 📅 Date: ${date}
@@ -216,7 +216,13 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, isAdmin, onS
   );
   const [animals, setAnimals] = useState(
     existingAnimals?.length
-      ? existingAnimals.map(a => ({ ...a, _key: Math.random() }))
+      ? existingAnimals.map(a => ({
+          ...a,
+          _key: Math.random(),
+          foster_name: a.foster_name || a.external_contact_name || '',
+          foster_email: a.foster_email || a.external_contact_email || '',
+          foster_phone: a.foster_phone || a.external_contact_phone || '',
+        }))
       : []
   );
   const [saving, setSaving] = useState(false);
@@ -314,7 +320,13 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, isAdmin, onS
         await supabase.from('transport_animals').delete().in('id', deletedAnimalIds);
       }
       for (const animal of animals) {
-        const { _key, id, ...animalData } = animal;
+        const { _key, id, foster_name, foster_email, foster_phone, ...rest } = animal;
+        const animalData = {
+          ...rest,
+          external_contact_name: foster_name || null,
+          external_contact_email: foster_email || null,
+          external_contact_phone: foster_phone || null,
+        };
         if (id) {
           await supabase.from('transport_animals').update(animalData).eq('id', id);
         } else {
@@ -820,7 +832,7 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
   const status = STATUS_COLORS[run.status] || STATUS_COLORS.pending;
   const date = run.transport_date ? new Date(run.transport_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : null;
   const needsDriver = legs.some(l => !l.driver_name);
-  const needsFosters = animals.some(a => !a.foster_name);
+  const needsFosters = animals.some(a => !a.foster_name && !a.external_contact_name);
   const firstLeg = legs[0];
   const lastLeg = legs[legs.length - 1];
 
@@ -1063,8 +1075,8 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
                       <span className="font-semibold" style={{ color: '#0F3D1F' }}>{a.pet_name}</span>
                       {a.pet_size && <span className="text-slate-500 capitalize"> · {a.pet_size}</span>}
                       {a.crate_number && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-xs">Crate {a.crate_number}</span>}
-                      {a.foster_name ? (
-                        <span className="ml-2 text-green-700 text-xs">🏠 {a.foster_name}</span>
+                      {(a.foster_name || a.external_contact_name) ? (
+                        <span className="ml-2 text-green-700 text-xs">🏠 {a.foster_name || a.external_contact_name}</span>
                       ) : (
                         <span className="ml-2 text-purple-600 text-xs font-medium">🏠 Foster needed</span>
                       )}
