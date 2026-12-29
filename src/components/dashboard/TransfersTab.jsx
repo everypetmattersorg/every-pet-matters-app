@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Plus, Truck, Share2, Copy, Check, ChevronDown, ChevronUp,
   ArrowRight, Calendar, MapPin, Pencil, X, Trash2,
-  UserPlus
+  UserPlus, CheckCircle2, FileUp, FileText
 } from "lucide-react";
 import { toast } from "sonner";
 import { createPageUrl } from "@/utils";
@@ -196,6 +196,9 @@ const BLANK_ANIMAL = () => ({
   foster_name: '', foster_email: '', foster_phone: '',
   crate_number: '', notes: '',
   transport_status: 'pending',
+  rescue_name: '',
+  source_pet_id: null, photo_url: null,
+  pickup_confirmed_at: null, dropoff_confirmed_at: null,
 });
 
 function RunForm({ run, existingLegs, existingAnimals, rescueEmail, isAdmin, onSaved, onClose }) {
@@ -267,6 +270,7 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, isAdmin, onS
       pet_size: pet.size || '',
       source_pet_id: pet.id,
       photo_url: pet.photo_url || '',
+      rescue_name: pet.source || '',
       foster_name: pet.contact_name || '',
       foster_email: pet.contact_email || '',
       foster_phone: pet.contact_phone || '',
@@ -336,6 +340,11 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, isAdmin, onS
           await supabase.from('transport_animals').insert({ ...animalData, run_id: runId });
         }
       }
+
+      // Notify rescues whose animals are on this run (fire and forget)
+      supabase.functions.invoke('notify-rescue-transport', {
+        body: { run_id: runId, is_update: isEdit },
+      }).catch(console.error);
 
       toast.success(isEdit ? 'Transfer run updated!' : 'Transfer run created!');
       onSaved();
@@ -832,6 +841,21 @@ function RecruitModal({ run, rescueEmail, onClose }) {
 function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, onEditAnimal, onDeleteAnimal, onStatusChange, onRecruit, onRefresh, onConfirmSignup }) {
   const [expanded, setExpanded] = useState(false);
   const [confirmingSignup, setConfirmingSignup] = useState(null);
+
+  const { data: animalDocs = [] } = useQuery({
+    queryKey: ['transport-animal-docs', run.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('transport_animal_docs').select('*').eq('run_id', run.id);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: expanded,
+  });
+  const docsByAnimal = animalDocs.reduce((acc, d) => {
+    if (!acc[d.transport_animal_id]) acc[d.transport_animal_id] = [];
+    acc[d.transport_animal_id].push(d);
+    return acc;
+  }, {});
   const status = STATUS_COLORS[run.status] || STATUS_COLORS.pending;
   const date = run.transport_date ? new Date(run.transport_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : null;
   const needsDriver = legs.some(l => !l.driver_name);
@@ -1072,29 +1096,78 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
               <p className="text-sm text-slate-400 py-2">No animals added yet.</p>
             ) : (
               <div className="space-y-2">
-                {animals.map(a => (
-                  <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl border text-sm" style={{ borderColor: '#E8DDD4' }}>
-                    <div className="flex-1 min-w-0">
-                      <span className="font-semibold" style={{ color: '#0F3D1F' }}>{a.pet_name}</span>
-                      {a.pet_size && <span className="text-slate-500 capitalize"> · {a.pet_size}</span>}
-                      {a.crate_number && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-xs">Crate {a.crate_number}</span>}
-                      {(a.foster_name || a.external_contact_name) ? (
-                        <span className="ml-2 text-green-700 text-xs">🏠 {a.foster_name || a.external_contact_name}</span>
-                      ) : (
-                        <span className="ml-2 text-purple-600 text-xs font-medium">🏠 Foster needed</span>
+                {animals.map(a => {
+                  const docs = docsByAnimal[a.id] || [];
+                  return (
+                    <div key={a.id} className="p-3 rounded-xl border text-sm" style={{ borderColor: '#E8DDD4' }}>
+                      <div className="flex items-center gap-3">
+                        <div className="flex-1 min-w-0">
+                          <span className="font-semibold" style={{ color: '#0F3D1F' }}>{a.pet_name}</span>
+                          {a.pet_size && <span className="text-slate-500 capitalize"> · {a.pet_size}</span>}
+                          {a.crate_number && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-xs">Crate {a.crate_number}</span>}
+                          {a.rescue_name && <span className="ml-2 text-blue-600 text-xs font-medium">🏠 {a.rescue_name}</span>}
+                          {!(a.rescue_name) && (a.foster_name || a.external_contact_name) && (
+                            <span className="ml-2 text-green-700 text-xs">🏠 {a.foster_name || a.external_contact_name}</span>
+                          )}
+                          {!(a.rescue_name) && !(a.foster_name || a.external_contact_name) && (
+                            <span className="ml-2 text-purple-600 text-xs font-medium">🏠 Foster needed</span>
+                          )}
+                          {a.notes && <p className="text-xs text-slate-400 mt-0.5 truncate">{a.notes}</p>}
+                        </div>
+                        <div className="flex gap-1 shrink-0">
+                          <button onClick={() => onEditAnimal(a)} className="p-1.5 rounded hover:bg-slate-100 transition">
+                            <Pencil className="w-3.5 h-3.5 text-slate-400" />
+                          </button>
+                          <button onClick={() => onDeleteAnimal(a.id)} className="p-1.5 rounded hover:bg-red-50 transition">
+                            <X className="w-3.5 h-3.5 text-red-400" />
+                          </button>
+                        </div>
+                      </div>
+                      {/* Confirmation status + docs */}
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {a.pickup_confirmed_at ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700 font-medium">
+                            <CheckCircle2 className="w-3 h-3" /> Pickup confirmed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">
+                            Pickup pending
+                          </span>
+                        )}
+                        {a.dropoff_confirmed_at ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700 font-medium">
+                            <CheckCircle2 className="w-3 h-3" /> Dropoff confirmed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">
+                            Dropoff pending
+                          </span>
+                        )}
+                        {docs.length > 0 && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700 font-medium">
+                            <FileText className="w-3 h-3" /> {docs.length} doc{docs.length !== 1 ? 's' : ''} uploaded
+                          </span>
+                        )}
+                      </div>
+                      {/* Docs list */}
+                      {docs.length > 0 && (
+                        <div className="mt-2 space-y-1">
+                          {docs.map(doc => (
+                            <a
+                              key={doc.id}
+                              href={supabase.storage.from('transport-docs').getPublicUrl(doc.file_path).data.publicUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
+                            >
+                              <FileText className="w-3 h-3" /> {doc.file_name}
+                            </a>
+                          ))}
+                        </div>
                       )}
-                      {a.notes && <p className="text-xs text-slate-400 mt-0.5 truncate">{a.notes}</p>}
                     </div>
-                    <div className="flex gap-1 shrink-0">
-                      <button onClick={() => onEditAnimal(a)} className="p-1.5 rounded hover:bg-slate-100 transition">
-                        <Pencil className="w-3.5 h-3.5 text-slate-400" />
-                      </button>
-                      <button onClick={() => onDeleteAnimal(a.id)} className="p-1.5 rounded hover:bg-red-50 transition">
-                        <X className="w-3.5 h-3.5 text-red-400" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1104,9 +1177,10 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
   );
 }
 
-export default function TransfersTab({ rescueEmail, isAdmin = false }) {
+export default function TransfersTab({ rescueEmail, rescueName, isAdmin = false }) {
   const qc = useQueryClient();
   const [showRunForm, setShowRunForm] = useState(false);
+  const [uploadingAnimalId, setUploadingAnimalId] = useState(null);
   const [editingRun, setEditingRun] = useState(null);
   const [sharingRun, setSharingRun] = useState(null);
   const [recruitingRun, setRecruitingRun] = useState(null);
@@ -1163,6 +1237,66 @@ export default function TransfersTab({ rescueEmail, isAdmin = false }) {
     },
     enabled: runs.length > 0,
   });
+
+  // Participating runs: runs where this rescue's animals appear (not created by them)
+  const { data: participatingAnimals = [], refetch: refetchParticipating } = useQuery({
+    queryKey: ['participating-transport-animals', rescueName],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('transport_animals')
+        .select('*, transport_runs(*), transport_animal_docs(*)')
+        .ilike('rescue_name', rescueName)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!rescueName,
+  });
+
+  // Group participating animals by run
+  const participatingRuns = participatingAnimals.reduce((acc, a) => {
+    const run = a.transport_runs;
+    if (!run) return acc;
+    if (!acc[run.id]) acc[run.id] = { run, animals: [] };
+    acc[run.id].animals.push(a);
+    return acc;
+  }, {});
+
+  const confirmPickup = async (animalId) => {
+    await supabase.from('transport_animals').update({ pickup_confirmed_at: new Date().toISOString() }).eq('id', animalId);
+    refetchParticipating();
+    qc.invalidateQueries({ queryKey: ['transport-animal-docs'] });
+  };
+
+  const confirmDropoff = async (animalId) => {
+    await supabase.from('transport_animals').update({ dropoff_confirmed_at: new Date().toISOString() }).eq('id', animalId);
+    refetchParticipating();
+  };
+
+  const handleDocUpload = async (animalId, runId, file) => {
+    if (!file) return;
+    setUploadingAnimalId(animalId);
+    try {
+      const path = `${runId}/${animalId}/${Date.now()}_${file.name}`;
+      const { data: stored, error: uploadErr } = await supabase.storage.from('transport-docs').upload(path, file);
+      if (uploadErr) throw uploadErr;
+      await supabase.from('transport_animal_docs').insert({
+        transport_animal_id: animalId,
+        run_id: runId,
+        file_name: file.name,
+        file_path: stored.path,
+        file_size: file.size,
+        uploaded_by_email: rescueEmail,
+        doc_type: 'other',
+      });
+      toast.success('Document uploaded!');
+      refetchParticipating();
+      qc.invalidateQueries({ queryKey: ['transport-animal-docs', runId] });
+    } catch (err) {
+      toast.error('Upload failed: ' + err.message);
+    }
+    setUploadingAnimalId(null);
+  };
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['transport-runs', rescueEmail] });
@@ -1299,6 +1433,118 @@ export default function TransfersTab({ rescueEmail, isAdmin = false }) {
               onRefresh={refresh}
             />
           ))}
+        </div>
+      )}
+
+      {/* Participating Transport Runs (rescue's animals on someone else's runs) */}
+      {rescueName && Object.keys(participatingRuns).length > 0 && (
+        <div className="mt-10">
+          <div className="flex items-center gap-2 mb-4">
+            <Truck className="w-5 h-5" style={{ color: '#0F3D1F' }} />
+            <h3 className="text-lg font-bold" style={{ color: '#0F3D1F' }}>Transport Runs with My Animals</h3>
+          </div>
+          <p className="text-sm text-slate-500 mb-4">These runs include animals from your rescue. Confirm pickup and dropoff, and upload required paperwork for each animal.</p>
+          <div className="space-y-4">
+            {Object.values(participatingRuns).map(({ run, animals: pAnimals }) => {
+              const dateStr = run.transport_date
+                ? new Date(run.transport_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+                : 'Date TBD';
+              const from = run.pickup_location || run.shelter_source || 'TBD';
+              const to = run.dropoff_location || run.receiving_org_name || 'TBD';
+              return (
+                <div key={run.id} className="bg-white rounded-2xl border overflow-hidden" style={{ borderColor: '#DEC0AA' }}>
+                  <div className="p-4 border-b" style={{ borderColor: '#E8DDD4', background: '#FAF5F0' }}>
+                    <div className="font-bold" style={{ color: '#0F3D1F' }}>{run.run_name}</div>
+                    <div className="text-sm text-slate-500 flex flex-wrap gap-3 mt-1">
+                      <span>📅 {dateStr}</span>
+                      <span>📍 {from} → {to}</span>
+                      {run.coordinator_name && <span>👤 {run.coordinator_name}</span>}
+                    </div>
+                    {run.notes && <p className="text-xs text-slate-400 mt-1">{run.notes}</p>}
+                  </div>
+                  <div className="p-4 space-y-3">
+                    {pAnimals.map(a => {
+                      const docs = a.transport_animal_docs || [];
+                      return (
+                        <div key={a.id} className="rounded-xl border p-3 text-sm" style={{ borderColor: '#E8DDD4' }}>
+                          <div className="font-semibold mb-2" style={{ color: '#0F3D1F' }}>
+                            {a.pet_name}
+                            {a.pet_species && <span className="font-normal text-slate-500 capitalize"> · {a.pet_species}</span>}
+                            {a.pet_size && <span className="font-normal text-slate-500 capitalize"> · {a.pet_size}</span>}
+                            {a.crate_number && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-xs">Crate {a.crate_number}</span>}
+                          </div>
+
+                          {/* Confirmation buttons */}
+                          <div className="flex flex-wrap gap-2 mb-2">
+                            {a.pickup_confirmed_at ? (
+                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-green-100 text-green-700 font-medium">
+                                <CheckCircle2 className="w-3 h-3" /> Pickup confirmed
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => confirmPickup(a.id)}
+                                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border hover:bg-green-50 transition"
+                                style={{ borderColor: '#0F3D1F', color: '#0F3D1F' }}
+                              >
+                                <CheckCircle2 className="w-3 h-3" /> Confirm Pickup
+                              </button>
+                            )}
+                            {a.dropoff_confirmed_at ? (
+                              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-green-100 text-green-700 font-medium">
+                                <CheckCircle2 className="w-3 h-3" /> Dropoff confirmed
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => confirmDropoff(a.id)}
+                                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border hover:bg-green-50 transition"
+                                style={{ borderColor: '#0F3D1F', color: '#0F3D1F' }}
+                              >
+                                <CheckCircle2 className="w-3 h-3" /> Confirm Dropoff
+                              </button>
+                            )}
+
+                            {/* Upload doc button */}
+                            <label className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border cursor-pointer hover:bg-blue-50 transition" style={{ borderColor: '#3b82f6', color: '#3b82f6' }}>
+                              {uploadingAnimalId === a.id ? (
+                                <span>Uploading…</span>
+                              ) : (
+                                <>
+                                  <FileUp className="w-3 h-3" /> Upload Doc
+                                  <input
+                                    type="file"
+                                    className="hidden"
+                                    accept="image/*,application/pdf"
+                                    onChange={e => handleDocUpload(a.id, run.id, e.target.files[0])}
+                                  />
+                                </>
+                              )}
+                            </label>
+                          </div>
+
+                          {/* Existing docs */}
+                          {docs.length > 0 && (
+                            <div className="space-y-1">
+                              {docs.map(doc => (
+                                <a
+                                  key={doc.id}
+                                  href={supabase.storage.from('transport-docs').getPublicUrl(doc.file_path).data.publicUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
+                                >
+                                  <FileText className="w-3 h-3" /> {doc.file_name}
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

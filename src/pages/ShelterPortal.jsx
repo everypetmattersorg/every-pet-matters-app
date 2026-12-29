@@ -809,7 +809,7 @@ export default function ShelterPortal() {
 
             {/* Transfers Tab */}
             <TabsContent value="transfers" className="space-y-8">
-              <TransfersTab rescueEmail={user?.email} isAdmin={user?.role === 'admin'} />
+              <TransfersTab rescueEmail={user?.email} rescueName={rescueProfile[0]?.name} isAdmin={user?.role === 'admin'} />
             </TabsContent>
 
             {/* Foster Tab */}
