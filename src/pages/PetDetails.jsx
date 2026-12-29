@@ -6,8 +6,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { 
-  ArrowLeft, MapPin, Calendar, Mail, User, 
+import {
+  ArrowLeft, MapPin, Calendar, Mail, Phone, User,
   CheckCircle2, Tag, Heart, Share2, AlertTriangle, Stethoscope, AlertCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -86,6 +86,17 @@ export default function PetDetails() {
       return pets[0];
     },
     enabled: !!petId
+  });
+
+  const { data: rescue } = useQuery({
+    queryKey: ['rescue-for-pet', pet?.rescue_name || pet?.source],
+    queryFn: async () => {
+      const key = (pet.rescue_name || pet.source || '').toLowerCase();
+      if (!key) return null;
+      const results = await base44.entities.Rescue.filter({ name: pet.rescue_name || pet.source });
+      return results[0] || null;
+    },
+    enabled: !!(pet?.rescue_name || pet?.source)
   });
 
   useEffect(() => {
@@ -358,26 +369,44 @@ export default function PetDetails() {
                 <CardTitle className="text-lg">Contact Information</CardTitle>
               </CardHeader>
               <CardContent className="p-6 space-y-4">
-                <div className="flex items-center gap-3">
-                   <div className="p-2 bg-slate-100 rounded-lg">
-                     <User className="w-5 h-5 text-slate-600" />
-                   </div>
-                   <div>
-                     <p className="text-xs text-slate-400">Contact Person</p>
-                     <p className="font-semibold text-slate-800">{pet.contact_name}</p>
-                   </div>
-                 </div>
+                {(pet.contact_name || rescue?.name) && (
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-slate-100 rounded-lg">
+                      <User className="w-5 h-5 text-slate-600" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Contact</p>
+                      <p className="font-semibold text-slate-800">{pet.contact_name || rescue?.name}</p>
+                    </div>
+                  </div>
+                )}
 
-                 {pet.contact_email && (
-                  <a href={`mailto:${pet.contact_email}`} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
+                {(pet.contact_email || rescue?.email) && (
+                  <a href={`mailto:${pet.contact_email || rescue?.email}`} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
                     <div className="p-2 bg-blue-100 rounded-lg">
                       <Mail className="w-5 h-5 text-blue-600" />
                     </div>
                     <div>
                       <p className="text-xs text-slate-400">Email</p>
-                      <p className="font-semibold text-slate-800 break-all">{pet.contact_email}</p>
+                      <p className="font-semibold text-slate-800 break-all">{pet.contact_email || rescue?.email}</p>
                     </div>
                   </a>
+                )}
+
+                {rescue?.phone && (
+                  <a href={`tel:${rescue.phone}`} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <Phone className="w-5 h-5 text-green-600" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Phone</p>
+                      <p className="font-semibold text-slate-800">{rescue.phone}</p>
+                    </div>
+                  </a>
+                )}
+
+                {!pet.contact_name && !pet.contact_email && !rescue?.email && !rescue?.phone && (
+                  <p className="text-sm text-slate-400 italic">No contact info on file</p>
                 )}
 
                 <div className="pt-4 space-y-3">
