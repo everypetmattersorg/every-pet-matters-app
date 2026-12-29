@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ArrowLeft, MapPin, Calendar, Mail, Phone, User,
-  CheckCircle2, Tag, Heart, Share2, AlertCircle, ExternalLink
+  CheckCircle2, Tag, Heart, Share2, AlertCircle, ExternalLink, Copy
 } from 'lucide-react';
 import { format } from 'date-fns';
 import PetPillTags from '@/components/pets/PetPillTags';
@@ -26,24 +26,42 @@ const lostFoundColors = {
 
 function PetLocationMap({ lat, lng, label, location }) {
   const ref = useRef(null);
+  const [mapError, setMapError] = useState(false);
+
   useEffect(() => {
     if (!ref.current || !lat || !lng) return;
+    setMapError(false);
     loadGoogleMaps().then((google) => {
+      const parsedLat = parseFloat(lat);
+      const parsedLng = parseFloat(lng);
       const map = new google.maps.Map(ref.current, {
-        center: { lat: parseFloat(lat), lng: parseFloat(lng) },
+        center: { lat: parsedLat, lng: parsedLng },
         zoom: 14,
         scrollwheel: false,
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
       });
-      const marker = new google.maps.Marker({ position: { lat: parseFloat(lat), lng: parseFloat(lng) }, map });
+      const marker = new google.maps.Marker({ position: { lat: parsedLat, lng: parsedLng }, map });
       const iw = new google.maps.InfoWindow({
         content: `<div style="font-family:sans-serif;font-size:13px">${label}${location ? `<br/><span style="color:#666">${location}</span>` : ''}</div>`,
       });
       marker.addListener('click', () => iw.open(map, marker));
-    });
+    }).catch(() => setMapError(true));
   }, [lat, lng]);
+
+  if (mapError) {
+    const query = encodeURIComponent(location || label || `${lat},${lng}`);
+    return (
+      <div className="h-32 flex items-center justify-center bg-slate-50">
+        <a href={`https://maps.google.com/?q=${query}`} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-2 text-sm text-primary hover:underline">
+          <MapPin className="w-4 h-4" /> View on Google Maps
+        </a>
+      </div>
+    );
+  }
+
   return <div ref={ref} className="h-64 w-full" />;
 }
 
@@ -303,7 +321,28 @@ export default function PetDetails() {
               </CardContent>
             </Card>
 
-            {/* Map */}
+            {/* Map / location fallback */}
+            {!displayLat && displayLocation && (
+              <Card className="border-0 shadow-lg">
+                <CardContent className="p-5 flex items-center gap-3">
+                  <div className="p-2 bg-slate-100 rounded-lg shrink-0">
+                    <MapPin className="w-5 h-5 text-slate-500" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-400 uppercase tracking-wide mb-0.5">
+                      {isAdoptable ? 'Shelter location' : pet.status === 'lost' ? 'Last known location' : 'Found location'}
+                    </p>
+                    <p className="font-medium text-slate-700">{displayLocation}</p>
+                    <a href={`https://maps.google.com/?q=${encodeURIComponent(displayLocation)}`}
+                      target="_blank" rel="noopener noreferrer"
+                      className="text-xs text-primary hover:underline mt-0.5 inline-block">
+                      View on Google Maps →
+                    </a>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {displayLat && displayLng && (
               <Card className="border-0 shadow-lg overflow-hidden">
                 <CardHeader className="pb-3">
@@ -347,27 +386,45 @@ export default function PetDetails() {
                 )}
 
                 {contactEmail && (
-                  <a href={`mailto:${contactEmail}`} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
-                    <div className="p-2 bg-blue-100 rounded-lg">
+                  <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                    <div className="p-2 bg-blue-100 rounded-lg shrink-0">
                       <Mail className="w-5 h-5 text-blue-600" />
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs text-slate-400">Email</p>
-                      <p className="font-semibold text-slate-800 break-all">{contactEmail}</p>
+                      <a href={`mailto:${contactEmail}`} className="font-semibold text-primary hover:underline break-all text-sm">
+                        {contactEmail}
+                      </a>
                     </div>
-                  </a>
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(contactEmail); toast.success('Email copied!'); }}
+                      className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-600 shrink-0"
+                      title="Copy email"
+                    >
+                      <Copy className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
 
                 {contactPhone && (
-                  <a href={`tel:${contactPhone}`} className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors">
-                    <div className="p-2 bg-green-100 rounded-lg">
+                  <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                    <div className="p-2 bg-green-100 rounded-lg shrink-0">
                       <Phone className="w-5 h-5 text-green-600" />
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs text-slate-400">Phone</p>
-                      <p className="font-semibold text-slate-800">{contactPhone}</p>
+                      <a href={`tel:${contactPhone}`} className="font-semibold text-slate-800 hover:underline text-sm">
+                        {contactPhone}
+                      </a>
                     </div>
-                  </a>
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(contactPhone); toast.success('Phone copied!'); }}
+                      className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-600 shrink-0"
+                      title="Copy phone"
+                    >
+                      <Copy className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
 
                 {!contactName && !contactEmail && !contactPhone && (
