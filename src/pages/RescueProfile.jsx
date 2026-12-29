@@ -185,10 +185,11 @@ export default function RescueProfile() {
                   </div>
                   {pets.filter(p => p.shelter_status?.toLowerCase().includes('foster')).length > 0 && (
                     <div className="text-center border-t border-primary/20 pt-4">
-                      <div className="text-3xl font-bold text-secondary mb-1">
+                      <div className="text-5xl font-bold text-primary mb-1">
                         {pets.filter(p => p.shelter_status?.toLowerCase().includes('foster')).length}
                       </div>
-                      <div className="text-slate-700 font-medium text-sm">Available for Foster</div>
+                      <div className="text-slate-700 font-medium">Available for Foster</div>
+                      <div className="text-slate-500 text-sm mt-1">Open your home temporarily</div>
                     </div>
                   )}
                 </div>
@@ -205,13 +206,14 @@ export default function RescueProfile() {
 
             {/* Mission & Services Section */}
             {(rescue?.mission_statement || rescue?.services_offered?.length > 0 || rescue?.facebook_url || rescue?.instagram_url || rescue?.twitter_url || rescue?.youtube_url) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+              <>
                 {rescue?.mission_statement && (
-                  <div className="bg-primary/5 rounded-2xl shadow-lg p-8 border border-primary/20">
+                  <div className="bg-primary/5 rounded-2xl shadow-lg p-8 border border-primary/20 mb-6">
                     <h3 className="text-xl font-bold text-slate-900 mb-4">Our Mission</h3>
                     <p className="text-slate-700 leading-relaxed">{rescue.mission_statement}</p>
                   </div>
                 )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
 
                 {rescue?.services_offered?.length > 0 && (
                   <div className="bg-white rounded-2xl shadow-lg p-8 border border-slate-100">
@@ -254,6 +256,7 @@ export default function RescueProfile() {
                   </div>
                 )}
               </div>
+              </>
             )}
 
             {/* About Section */}
