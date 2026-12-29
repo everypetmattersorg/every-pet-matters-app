@@ -138,35 +138,35 @@ export default function RescueProfile() {
                       className="h-16 mb-4 rounded-lg"
                     />
                   )}
-                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-sm font-medium mb-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 text-primary rounded-full text-sm font-medium mb-4">
                     <Heart className="w-4 h-4" />
                     Rescue & Shelter
                   </div>
                   <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-4">{rescueData.name}</h1>
-                  
+
                   <div className="space-y-4">
                     {rescueData.phone && (
                       <div className="flex items-center gap-3 text-slate-700">
-                        <Phone className="w-5 h-5 text-rose-500 flex-shrink-0" />
-                        <a href={`tel:${rescueData.phone}`} className="hover:text-rose-600 transition">
+                        <Phone className="w-5 h-5 text-primary flex-shrink-0" />
+                        <a href={`tel:${rescueData.phone}`} className="hover:text-primary transition">
                           {rescueData.phone}
                         </a>
                       </div>
                     )}
                     <div className="flex items-center gap-3 text-slate-700">
-                      <Mail className="w-5 h-5 text-rose-500 flex-shrink-0" />
-                      <a href={`mailto:${rescueData.email}`} className="hover:text-rose-600 transition">
+                      <Mail className="w-5 h-5 text-primary flex-shrink-0" />
+                      <a href={`mailto:${rescueData.email}`} className="hover:text-primary transition">
                         {rescueData.email}
                       </a>
                     </div>
                     {rescueData.website && (
                       <div className="flex items-center gap-3 text-slate-700">
-                        <Globe className="w-5 h-5 text-rose-500 flex-shrink-0" />
-                        <a 
-                          href={rescueData.website} 
-                          target="_blank" 
+                        <Globe className="w-5 h-5 text-primary flex-shrink-0" />
+                        <a
+                          href={rescueData.website}
+                          target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:text-rose-600 transition break-all"
+                          className="hover:text-primary transition break-all"
                         >
                           {rescueData.website}
                         </a>
@@ -175,9 +175,9 @@ export default function RescueProfile() {
                   </div>
                 </div>
 
-                <div className="bg-gradient-to-br from-rose-50 to-orange-50 rounded-2xl p-8 md:w-80">
+                <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8 md:w-80">
                   <div className="text-center">
-                    <div className="text-5xl font-bold text-rose-600 mb-2">{pets.length}</div>
+                    <div className="text-5xl font-bold text-primary mb-2">{pets.length}</div>
                     <div className="text-slate-700 font-medium">Pets Available for Adoption</div>
                     <div className="text-slate-500 text-sm mt-2">
                       Give a home to a pet in need
@@ -199,18 +199,18 @@ export default function RescueProfile() {
             {(rescue?.mission_statement || rescue?.services_offered?.length > 0 || rescue?.facebook_url || rescue?.instagram_url || rescue?.twitter_url || rescue?.youtube_url) && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
                 {rescue?.mission_statement && (
-                  <div className="bg-gradient-to-br from-rose-50 to-orange-50 rounded-2xl shadow-lg p-8 border border-rose-100">
-                    <h3 className="text-xl font-bold text-rose-900 mb-4">Our Mission</h3>
-                    <p className="text-rose-800 leading-relaxed">{rescue.mission_statement}</p>
+                  <div className="bg-primary/5 rounded-2xl shadow-lg p-8 border border-primary/20">
+                    <h3 className="text-xl font-bold text-slate-900 mb-4">Our Mission</h3>
+                    <p className="text-slate-700 leading-relaxed">{rescue.mission_statement}</p>
                   </div>
                 )}
 
                 {rescue?.services_offered?.length > 0 && (
-                  <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-2xl shadow-lg p-8 border border-blue-100">
-                    <h3 className="text-xl font-bold text-blue-900 mb-4">Services We Offer</h3>
+                  <div className="bg-white rounded-2xl shadow-lg p-8 border border-slate-100">
+                    <h3 className="text-xl font-bold text-slate-900 mb-4">Services We Offer</h3>
                     <div className="flex flex-wrap gap-2">
                       {rescue.services_offered.map(service => (
-                        <span key={service} className="px-3 py-1.5 bg-blue-200 text-blue-900 text-sm rounded-full font-medium">
+                        <span key={service} className="px-3 py-1.5 bg-primary/10 text-primary text-sm rounded-full font-medium">
                           ✓ {service}
                         </span>
                       ))}
@@ -223,22 +223,22 @@ export default function RescueProfile() {
                     <h3 className="text-xl font-bold text-slate-900 mb-4">Follow Us</h3>
                     <div className="flex flex-wrap gap-3">
                       {rescue?.facebook_url && (
-                        <a href={rescue.facebook_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition font-medium">
+                        <a href={rescue.facebook_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition font-medium">
                           f Facebook
                         </a>
                       )}
                       {rescue?.instagram_url && (
-                        <a href={rescue.instagram_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-pink-100 hover:bg-pink-200 text-pink-700 rounded-lg transition font-medium">
+                        <a href={rescue.instagram_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition font-medium">
                           📷 Instagram
                         </a>
                       )}
                       {rescue?.twitter_url && (
-                        <a href={rescue.twitter_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-sky-100 hover:bg-sky-200 text-sky-700 rounded-lg transition font-medium">
+                        <a href={rescue.twitter_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition font-medium">
                           𝕏 Twitter
                         </a>
                       )}
                       {rescue?.youtube_url && (
-                        <a href={rescue.youtube_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition font-medium">
+                        <a href={rescue.youtube_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg transition font-medium">
                           ▶ YouTube
                         </a>
                       )}
@@ -303,7 +303,7 @@ export default function RescueProfile() {
                     <div className="space-y-3">
                       {rescue.address && (
                         <div className="flex items-start gap-3">
-                          <MapPin className="w-5 h-5 text-rose-500 flex-shrink-0 mt-1" />
+                          <MapPin className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                           <div>
                             <p className="text-sm font-medium text-slate-600">Address</p>
                             <p className="text-slate-900 font-medium">{rescue.address}</p>
@@ -312,7 +312,7 @@ export default function RescueProfile() {
                       )}
                       {(rescue.city || rescue.state || rescue.zip) && (
                         <div className="flex items-start gap-3 pt-3 border-t border-slate-100">
-                          <MapPin className="w-5 h-5 text-rose-500 flex-shrink-0 mt-1" />
+                          <MapPin className="w-5 h-5 text-primary flex-shrink-0 mt-1" />
                           <div>
                             <p className="text-sm font-medium text-slate-600">Location</p>
                             <p className="text-slate-900 font-medium">
@@ -341,7 +341,7 @@ export default function RescueProfile() {
             {events.length > 0 && (
               <div className="mb-12">
                 <div className="flex items-center gap-2 mb-4">
-                  <Calendar className="w-6 h-6 text-rose-500" />
+                  <Calendar className="w-6 h-6 text-primary" />
                   <h2 className="text-2xl font-bold text-slate-900">Upcoming Events</h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -354,11 +354,11 @@ export default function RescueProfile() {
 
             {/* Volunteer Section */}
             {rescue?.accepts_volunteers && (
-              <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-2xl shadow-lg p-8 mb-12 border border-blue-200">
+              <div className="bg-emerald-50 rounded-2xl shadow-lg p-8 mb-12 border border-emerald-200">
                 <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-3">
-                      <Users className="w-6 h-6 text-blue-600" />
+                      <Users className="w-6 h-6 text-emerald-700" />
                       <h2 className="text-2xl font-bold text-slate-900">Join Our Volunteer Team</h2>
                     </div>
                     {rescue.volunteer_info && (
@@ -367,9 +367,9 @@ export default function RescueProfile() {
                       </p>
                     )}
                   </div>
-                  <Button 
+                  <Button
                     onClick={() => setShowVolunteerModal(true)}
-                    className="bg-blue-600 hover:bg-blue-700 whitespace-nowrap"
+                    className="bg-emerald-700 hover:bg-emerald-800 whitespace-nowrap"
                   >
                     Express Interest
                   </Button>
