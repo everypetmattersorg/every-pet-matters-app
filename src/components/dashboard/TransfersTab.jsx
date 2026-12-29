@@ -231,13 +231,16 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
         .select('name')
         .eq('email', rescueEmail)
         .maybeSingle();
-      if (!rescue?.name) return [];
-      const { data, error } = await supabase
+      // If no rescue record found, load all pets (admin/coordinator view)
+      let query = supabase
         .from('pets')
-        .select('id, name, species, breed, size, photo_url, contact_name, contact_email, contact_phone')
-        .ilike('source', rescue.name)
+        .select('id, name, species, breed, size, photo_url, contact_name, contact_email, contact_phone, source')
         .order('name', { ascending: true })
-        .limit(200);
+        .limit(500);
+      if (rescue?.name) {
+        query = query.ilike('source', rescue.name);
+      }
+      const { data, error } = await query;
       if (error) throw error;
       return data || [];
     },
@@ -486,7 +489,7 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
                             }
                             <div className="flex-1 min-w-0">
                               <p className="font-semibold text-sm truncate" style={{ color: '#0F3D1F' }}>{pet.name}</p>
-                              <p className="text-xs text-slate-400 truncate">{[pet.species, pet.size].filter(Boolean).join(' · ')}</p>
+                              <p className="text-xs text-slate-400 truncate">{[pet.species, pet.size, pet.source].filter(Boolean).join(' · ')}</p>
                             </div>
                             {added
                               ? <span className="text-xs text-slate-400 shrink-0">Added</span>
