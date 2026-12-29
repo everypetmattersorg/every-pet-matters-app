@@ -476,7 +476,6 @@ export default function ShelterPortal() {
           <div className="overflow-x-auto -mx-3 sm:mx-0 px-3 sm:px-0">
             <TabsList className="flex w-max sm:w-full gap-1 p-1.5 rounded-lg bg-[hsl(var(--background))] [&>button[data-state=active]]:bg-[#b1511d] [&>button[data-state=active]]:text-white [&>button]:hover:bg-slate-100 [&>button[data-state=active]]:hover:bg-[#a03f17]">
               <TabsTrigger value="manage" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Manage</TabsTrigger>
-              <TabsTrigger value="analytics" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Analytics</TabsTrigger>
               <TabsTrigger value="applications" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Applications</TabsTrigger>
               <TabsTrigger value="transfers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Transfers</TabsTrigger>
               <TabsTrigger value="foster" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Fosters</TabsTrigger>
@@ -740,31 +739,6 @@ export default function ShelterPortal() {
             }
             </TabsContent>
 
-            {/* Analytics Tab */}
-            <TabsContent value="analytics" className="space-y-8">
-            {/* Performance Metrics */}
-            <PerformanceMetrics
-              pets={adoptablePets}
-              applications={applications}
-              events={events}
-              reviews={reviews} />
-            
-
-            {/* Urgent Pets Section */}
-            <UrgentPetsSection pets={adoptablePets} />
-
-            {/* Charts Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <AdoptionChart pets={adoptablePets} />
-              <EventAttendanceChart events={events} rsvps={rsvps} />
-            </div>
-
-            {/* Additional Metrics */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <VolunteerMetrics volunteers={volunteers} />
-              <EngagementOverview pets={adoptablePets} events={events} volunteers={volunteers} reviews={reviews} />
-            </div>
-            </TabsContent>
 
             {/* Applications Tab */}
             <TabsContent value="applications" className="space-y-8">
