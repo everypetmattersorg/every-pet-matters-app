@@ -105,6 +105,7 @@ export default async function handler(req, res) {
         description: a.Description || '',
         notes: a.Note || a.Notes || '',
         photo_url: a.CoverPhoto || (Array.isArray(a.Photos) ? a.Photos[0] : '') || '',
+        photo_urls: Array.isArray(a.Photos) && a.Photos.length > 0 ? a.Photos : (a.CoverPhoto ? [a.CoverPhoto] : []),
         shelter_status: (a.Status || '').trim() || null,
         adoption_status: 'Available',
         source: shelter_name || '',
