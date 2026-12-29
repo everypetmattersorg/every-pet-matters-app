@@ -112,6 +112,7 @@ export default async function handler(req, res) {
         rescue_city,
         rescue_state,
         source_id: `shelterluv_${a.ID}`,
+        internal_id: String(a.ID),
         url: a.AdoptionUrl || '',
         spayed_neutered: a.Altered === 'Yes' ? true : a.Altered === 'No' ? false : null,
         special_needs: attrMatch(attrs, 'special need') === 'yes' ? true : null,
