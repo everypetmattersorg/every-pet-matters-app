@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -171,7 +171,18 @@ function ShelterPetCard({ pet, onEdit }) {
 
 }
 
+const VALID_TABS = ['manage', 'applications', 'transfers', 'foster', 'ai-assistant', 'my-pets', 'profile'];
+
 export default function ShelterPortal() {
+  const [activeTab, setActiveTab] = useState(() => {
+    const hash = window.location.hash.replace('#', '');
+    return VALID_TABS.includes(hash) ? hash : 'manage';
+  });
+
+  useEffect(() => {
+    window.location.hash = activeTab;
+  }, [activeTab]);
+
   // Profile tab state
   const [profileForm, setProfileForm] = useState({});
   const [saving, setSaving] = useState(false);
@@ -472,7 +483,7 @@ export default function ShelterPortal() {
 
       <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-8">
         {/* Tabs Navigation */}
-        <Tabs defaultValue="manage" className="mb-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
           <div className="overflow-x-auto -mx-3 sm:mx-0 px-3 sm:px-0">
             <TabsList className="flex w-max sm:w-full gap-1 p-1.5 rounded-lg bg-[hsl(var(--background))] [&>button[data-state=active]]:bg-[#b1511d] [&>button[data-state=active]]:text-white [&>button]:hover:bg-slate-100 [&>button[data-state=active]]:hover:bg-[#a03f17]">
               <TabsTrigger value="manage" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Manage</TabsTrigger>
