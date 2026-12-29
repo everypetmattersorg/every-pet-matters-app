@@ -76,8 +76,17 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
       setLoading(true);
       setError(null);
 
-      // Strip read-only / auto-generated fields before sending to Supabase
-      const { id, created_date, updated_date, created_by, ...payload } = formData;
+      const EDITABLE_FIELDS = [
+        'name','email','org_type','phone','website','address','city','state','zip',
+        'about','mission_statement','services_offered','gallery_photos','gallery_videos',
+        'facebook_url','instagram_url','twitter_url','youtube_url','logo_url','banner_url',
+        'accepts_volunteers','volunteer_info','fosters_needed','sponsors',
+        'foster_network_size','transport_available','shelter_capacity','current_occupancy',
+        'intake_types','open_hours',
+      ];
+      const payload = Object.fromEntries(
+        EDITABLE_FIELDS.map(k => [k, formData[k] ?? null])
+      );
 
       if (rescue?.id) {
         await base44.entities.Rescue.update(rescue.id, payload);
