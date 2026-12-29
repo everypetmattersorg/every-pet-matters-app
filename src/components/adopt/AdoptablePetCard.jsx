@@ -49,7 +49,7 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
   }, [showShareMenu]);
 
   const handleShare = (platform) => {
-    const url = `${window.location.origin}${createPageUrl(`Adopt?pet=${pet.id}`)}`;
+    const url = `${window.location.origin}/api/pet-og?id=${encodeURIComponent(pet.id)}`;
     const text = `Check out ${pet.name} available for adoption!`;
     const shareUrls = {
       facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,

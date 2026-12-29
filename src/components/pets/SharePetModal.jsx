@@ -9,7 +9,7 @@ export default function SharePetModal({ pet, open, onClose }) {
 
   if (!pet) return null;
 
-  const shareUrl = pet.url || window.location.href;
+  const shareUrl = `${window.location.origin}/api/pet-og?id=${encodeURIComponent(pet.id)}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(shareUrl);

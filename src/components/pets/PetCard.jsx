@@ -78,7 +78,7 @@ export default function PetCard({ pet, petType = 'lost_found' }) {
   });
 
   const handleShare = (platform) => {
-    const url = `${window.location.origin}${createPageUrl(`PetDetails?id=${pet.id}`)}`;
+    const url = `${window.location.origin}/api/pet-og?id=${encodeURIComponent(pet.id)}`;
     const text = `Help find ${pet.name || 'this pet'}!`;
     
     const shareUrls = {
