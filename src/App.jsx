@@ -26,6 +26,7 @@ import TermsAndConditions from './pages/TermsAndConditions';
 import RescueOnboarding from './pages/RescueOnboarding';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
+import TransportSignup from './pages/TransportSignup';
 import TermsGateModal from './components/auth/TermsGateModal';
 import WalkDogs from './pages/WalkDogs';
 import WalkCheckIn from './pages/WalkCheckIn';
@@ -111,6 +112,7 @@ const AuthenticatedApp = () => {
       <Route path="/WalkAdmin" element={<LayoutWrapper currentPageName="WalkAdmin"><WalkAdmin /></LayoutWrapper>} />
       <Route path="/Login" element={<Login />} />
       <Route path="/ResetPassword" element={<ResetPassword />} />
+      <Route path="/TransportSignup" element={<TransportSignup />} />
       <Route path="*" element={<PageNotFound />} />
       </Routes>
     </>

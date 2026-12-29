@@ -10,184 +10,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Plus, Truck, Share2, Copy, Check, ChevronDown, ChevronUp,
-  MessageCircle, Phone, ArrowRight, User, Calendar, MapPin, Pencil, X, Settings2, Trash2
+  ArrowRight, Calendar, MapPin, Pencil, X, Trash2,
+  UserPlus
 } from "lucide-react";
 import { toast } from "sonner";
+import { createPageUrl } from "@/utils";
 
-const COMM_PLATFORMS = [
-  { id: 'whatsapp',   label: 'WhatsApp',           icon: '💬', placeholder: 'Phone number or link' },
-  { id: 'sms',        label: 'Text / SMS',          icon: '📱', placeholder: 'Phone number' },
-  { id: 'messenger',  label: 'Facebook Messenger',  icon: '🟦', placeholder: 'Paste your Messenger group link (m.me/g/...)', hint: 'Open the group in Messenger → tap the group name → Share Link → copy the m.me/g/… link.' },
-  { id: 'groupme',    label: 'GroupMe',             icon: '🟩', placeholder: 'Group link or username' },
-  { id: 'signal',     label: 'Signal',              icon: '🔒', placeholder: 'Phone number' },
-  { id: 'telegram',   label: 'Telegram',            icon: '✈️', placeholder: '@username or phone' },
-  { id: 'slack',      label: 'Slack',               icon: '💼', placeholder: 'Workspace/channel or @handle' },
-  { id: 'email',      label: 'Email',               icon: '✉️', placeholder: 'Email address' },
-  { id: 'other',      label: 'Other',               icon: '💡', placeholder: 'Handle, link, or note' },
-];
-
-function CommPrefs({ rescueEmail }) {
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [newPlatform, setNewPlatform] = useState('');
-  const [newHandle, setNewHandle] = useState('');
-  const [newLabel, setNewLabel] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const { data: prefs = [], isLoading } = useQuery({
-    queryKey: ['transport-comm-prefs', rescueEmail],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('transport_comm_prefs')
-        .select('*')
-        .eq('user_email', rescueEmail)
-        .order('sort_order', { ascending: true });
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!rescueEmail,
-  });
-
-  const refresh = () => qc.invalidateQueries({ queryKey: ['transport-comm-prefs', rescueEmail] });
-
-  const handleAdd = async () => {
-    if (!newPlatform || !newHandle.trim()) return;
-    setSaving(true);
-    const { error } = await supabase.from('transport_comm_prefs').insert({
-      user_email: rescueEmail,
-      platform: newPlatform,
-      handle: newHandle.trim(),
-      label: newLabel.trim() || null,
-      sort_order: prefs.length,
-    });
-    setSaving(false);
-    if (error) return toast.error(error.message);
-    toast.success('Added!');
-    setNewPlatform('');
-    setNewHandle('');
-    setNewLabel('');
-    setAdding(false);
-    refresh();
-  };
-
-  const handleDelete = async (id) => {
-    const { error } = await supabase.from('transport_comm_prefs').delete().eq('id', id);
-    if (error) return toast.error(error.message);
-    toast.success('Removed');
-    refresh();
-  };
-
-  const platformMeta = (id) => COMM_PLATFORMS.find(p => p.id === id) || { icon: '💡', label: id };
-
-  return (
-    <div className="border rounded-xl bg-white shadow-sm overflow-hidden">
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-5 py-4 text-left"
-      >
-        <div className="flex items-center gap-2">
-          <Settings2 className="w-4 h-4" style={{ color: '#b1511d' }} />
-          <span className="font-semibold text-sm">My Communication Preferences</span>
-          {prefs.length > 0 && (
-            <span className="text-xs bg-slate-100 text-slate-500 rounded-full px-2 py-0.5">{prefs.length}</span>
-          )}
-        </div>
-        {open ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
-      </button>
-
-      {open && (
-        <div className="border-t px-5 py-4 space-y-4">
-          <p className="text-xs text-slate-500">
-            Save how you prefer to be reached for transfer coordination. These will be visible to others on runs you're assigned to.
-          </p>
-
-          {isLoading ? (
-            <div className="text-sm text-slate-400 py-2">Loading…</div>
-          ) : prefs.length === 0 ? (
-            <div className="text-sm text-slate-400 py-2">No platforms added yet.</div>
-          ) : (
-            <div className="space-y-2">
-              {prefs.map(pref => {
-                const meta = platformMeta(pref.platform);
-                return (
-                  <div key={pref.id} className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 border">
-                    <span className="text-lg">{meta.icon}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{meta.label}</p>
-                      <p className="text-xs text-slate-500 truncate">{pref.handle}{pref.label ? ` · ${pref.label}` : ''}</p>
-                    </div>
-                    <button onClick={() => handleDelete(pref.id)} className="p-1.5 rounded hover:bg-red-50 transition shrink-0">
-                      <Trash2 className="w-3.5 h-3.5 text-red-400" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {adding ? (
-            <div className="space-y-3 p-4 rounded-xl border bg-slate-50">
-              <div className="space-y-1.5">
-                <Label className="text-xs">Platform</Label>
-                <Select value={newPlatform} onValueChange={setNewPlatform}>
-                  <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="Choose a platform…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {COMM_PLATFORMS.map(p => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.icon} {p.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Handle / Number / Link</Label>
-                <Input
-                  className="h-9 text-sm"
-                  placeholder={COMM_PLATFORMS.find(p => p.id === newPlatform)?.placeholder || 'Your handle or contact info'}
-                  value={newHandle}
-                  onChange={e => setNewHandle(e.target.value)}
-                />
-                {COMM_PLATFORMS.find(p => p.id === newPlatform)?.hint && (
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    💡 {COMM_PLATFORMS.find(p => p.id === newPlatform).hint}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Label (optional)</Label>
-                <Input
-                  className="h-9 text-sm"
-                  placeholder="e.g. Transport group, Personal, Work"
-                  value={newLabel}
-                  onChange={e => setNewLabel(e.target.value)}
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  disabled={!newPlatform || !newHandle.trim() || saving}
-                  onClick={handleAdd}
-                  style={{ background: '#b1511d' }}
-                >
-                  {saving ? 'Saving…' : 'Add'}
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setAdding(false)}>Cancel</Button>
-              </div>
-            </div>
-          ) : (
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setAdding(true)}>
-              <Plus className="w-3.5 h-3.5" /> Add Platform
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
 
 const STATUS_COLORS = {
   pending:    { bg: '#FEF3C7', text: '#92400E', label: 'Pending' },
@@ -337,43 +165,76 @@ function ShareModal({ run, animals, rescueEmail, onClose }) {
   );
 }
 
-function RunForm({ run, rescueEmail, onSaved, onClose }) {
+const BLANK_LEG = () => ({
+  _key: Math.random(),
+  id: null,
+  pickup_name: '', pickup_address: '', pickup_time: '',
+  dropoff_name: '', dropoff_address: '', dropoff_time: '',
+  driver_name: '', driver_email: '', driver_phone: '',
+  notes: '',
+});
+
+function RunForm({ run, existingLegs, rescueEmail, onSaved, onClose }) {
   const isEdit = !!run;
   const [form, setForm] = useState({
     run_name: run?.run_name || '',
     transport_date: run?.transport_date || '',
-    transport_time: run?.transport_time || '',
-    pickup_location: run?.pickup_location || '',
-    dropoff_location: run?.dropoff_location || '',
     receiving_org_name: run?.receiving_org_name || '',
     receiving_contact_name: run?.receiving_contact_name || '',
     receiving_contact_email: run?.receiving_contact_email || '',
     receiving_contact_phone: run?.receiving_contact_phone || '',
-    driver_name: run?.driver_name || '',
-    driver_email: run?.driver_email || '',
-    driver_phone: run?.driver_phone || '',
     coordinator_name: run?.coordinator_name || '',
     coordinator_email: run?.coordinator_email || '',
     vehicle_info: run?.vehicle_info || '',
     notes: run?.notes || '',
     status: run?.status || 'pending',
   });
+  const [legs, setLegs] = useState(
+    existingLegs?.length
+      ? existingLegs.map(l => ({ ...l, _key: Math.random() }))
+      : [BLANK_LEG()]
+  );
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const setLeg = (i, k, v) => setLegs(ls => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l));
+  const addLeg = () => setLegs(ls => [...ls, BLANK_LEG()]);
+  const removeLeg = (i) => setLegs(ls => ls.filter((_, idx) => idx !== i));
 
   const handleSave = async () => {
     if (!form.run_name) return toast.error('Run name is required');
     setSaving(true);
     try {
+      let runId = run?.id;
       if (isEdit) {
-        const { error } = await supabase.from('transport_runs').update(form).eq('id', run.id);
+        const { error } = await supabase.from('transport_runs').update(form).eq('id', runId);
         if (error) throw error;
-        toast.success('Transfer run updated!');
       } else {
-        const { error } = await supabase.from('transport_runs').insert({ ...form, created_by: rescueEmail, shelter_source: rescueEmail });
+        const { data, error } = await supabase
+          .from('transport_runs')
+          .insert({ ...form, created_by: rescueEmail, shelter_source: rescueEmail })
+          .select().single();
         if (error) throw error;
-        toast.success('Transfer run created!');
+        runId = data.id;
       }
+
+      // Upsert legs: delete removed, upsert the rest
+      const existingIds = (existingLegs || []).map(l => l.id).filter(Boolean);
+      const keptIds = legs.filter(l => l.id).map(l => l.id);
+      const deletedIds = existingIds.filter(id => !keptIds.includes(id));
+      if (deletedIds.length) {
+        await supabase.from('transport_legs').delete().in('id', deletedIds);
+      }
+      for (let i = 0; i < legs.length; i++) {
+        const { _key, id, ...legData } = legs[i];
+        const payload = { ...legData, run_id: runId, leg_order: i };
+        if (id) {
+          await supabase.from('transport_legs').update(payload).eq('id', id);
+        } else {
+          await supabase.from('transport_legs').insert(payload);
+        }
+      }
+
+      toast.success(isEdit ? 'Transfer run updated!' : 'Transfer run created!');
       onSaved();
     } catch (err) {
       toast.error(err.message);
@@ -388,26 +249,16 @@ function RunForm({ run, rescueEmail, onSaved, onClose }) {
           <DialogTitle>{isEdit ? 'Edit' : 'New'} Transport Run</DialogTitle>
         </DialogHeader>
         <div className="space-y-5 pt-1">
+
+          {/* Run basics */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2 space-y-1.5">
               <Label>Run Name *</Label>
-              <Input value={form.run_name} onChange={e => set('run_name', e.target.value)} placeholder="e.g. Yuma → Phoenix, Dec 15" />
+              <Input value={form.run_name} onChange={e => set('run_name', e.target.value)} placeholder="e.g. Yuma → Denver, Dec 15" />
             </div>
             <div className="space-y-1.5">
               <Label>Date</Label>
               <Input type="date" value={form.transport_date} onChange={e => set('transport_date', e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Time</Label>
-              <Input type="time" value={form.transport_time} onChange={e => set('transport_time', e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Pickup Location</Label>
-              <Input value={form.pickup_location} onChange={e => set('pickup_location', e.target.value)} placeholder="City, State or address" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Drop-off Location</Label>
-              <Input value={form.dropoff_location} onChange={e => set('dropoff_location', e.target.value)} placeholder="City, State or address" />
             </div>
             <div className="space-y-1.5">
               <Label>Status</Label>
@@ -420,12 +271,90 @@ function RunForm({ run, rescueEmail, onSaved, onClose }) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
+            <div className="sm:col-span-2 space-y-1.5">
               <Label>Vehicle Info</Label>
               <Input value={form.vehicle_info} onChange={e => set('vehicle_info', e.target.value)} placeholder="e.g. White van, seats 4 crates" />
             </div>
           </div>
 
+          {/* Legs */}
+          <div className="border-t pt-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold text-sm" style={{ color: '#0F3D1F' }}>
+                Legs {legs.length > 1 && <span className="text-slate-400 font-normal">({legs.length} segments)</span>}
+              </p>
+              <Button size="sm" variant="outline" onClick={addLeg} className="gap-1 text-xs h-7">
+                <Plus className="w-3 h-3" /> Add Leg
+              </Button>
+            </div>
+            {legs.map((leg, i) => (
+              <div key={leg._key} className="border rounded-xl p-4 space-y-3 bg-slate-50">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                    Leg {i + 1}{legs.length > 1 ? ` of ${legs.length}` : ''}
+                  </p>
+                  {legs.length > 1 && (
+                    <button onClick={() => removeLeg(i)} className="p-1 hover:bg-red-50 rounded">
+                      <X className="w-3.5 h-3.5 text-red-400" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-500">Pickup name</Label>
+                    <Input className="h-9 text-sm" value={leg.pickup_name} onChange={e => setLeg(i, 'pickup_name', e.target.value)} placeholder="e.g. Yuma Humane Society" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-500">Pickup time</Label>
+                    <Input type="time" className="h-9 text-sm" value={leg.pickup_time} onChange={e => setLeg(i, 'pickup_time', e.target.value)} />
+                  </div>
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <Label className="text-xs text-slate-500">Pickup address</Label>
+                    <Input className="h-9 text-sm" value={leg.pickup_address} onChange={e => setLeg(i, 'pickup_address', e.target.value)} placeholder="123 Main St, Yuma, AZ 85364" />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 text-slate-300">
+                  <div className="flex-1 border-t border-dashed" />
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  <div className="flex-1 border-t border-dashed" />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-500">Drop-off name</Label>
+                    <Input className="h-9 text-sm" value={leg.dropoff_name} onChange={e => setLeg(i, 'dropoff_name', e.target.value)} placeholder="e.g. Phoenix Petco (parking lot)" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-slate-500">Drop-off time</Label>
+                    <Input type="time" className="h-9 text-sm" value={leg.dropoff_time} onChange={e => setLeg(i, 'dropoff_time', e.target.value)} />
+                  </div>
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <Label className="text-xs text-slate-500">Drop-off address</Label>
+                    <Input className="h-9 text-sm" value={leg.dropoff_address} onChange={e => setLeg(i, 'dropoff_address', e.target.value)} placeholder="456 Route 66, Phoenix, AZ 85001" />
+                  </div>
+                </div>
+
+                <div className="border-t pt-3 space-y-2">
+                  <p className="text-xs font-semibold text-slate-500">Driver for this leg <span className="font-normal">(leave blank if still needed)</span></p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <Input className="h-9 text-sm" value={leg.driver_name} onChange={e => setLeg(i, 'driver_name', e.target.value)} placeholder="Name" />
+                    <Input className="h-9 text-sm" value={leg.driver_email} onChange={e => setLeg(i, 'driver_email', e.target.value)} placeholder="Email" />
+                    <Input className="h-9 text-sm" value={leg.driver_phone} onChange={e => setLeg(i, 'driver_phone', e.target.value)} placeholder="Phone" />
+                  </div>
+                </div>
+
+                {legs.length > 1 && i < legs.length - 1 && (
+                  <p className="text-xs text-slate-400 italic">
+                    💡 Tip: set the next leg's pickup to match this drop-off for a smooth handoff.
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Receiving org */}
           <div className="border-t pt-4 space-y-3">
             <p className="font-semibold text-sm" style={{ color: '#0F3D1F' }}>Receiving Organization</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -436,15 +365,7 @@ function RunForm({ run, rescueEmail, onSaved, onClose }) {
             </div>
           </div>
 
-          <div className="border-t pt-4 space-y-3">
-            <p className="font-semibold text-sm" style={{ color: '#0F3D1F' }}>Driver (leave blank if still needed)</p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Input value={form.driver_name} onChange={e => set('driver_name', e.target.value)} placeholder="Name" />
-              <Input value={form.driver_email} onChange={e => set('driver_email', e.target.value)} placeholder="Email" />
-              <Input value={form.driver_phone} onChange={e => set('driver_phone', e.target.value)} placeholder="Phone" />
-            </div>
-          </div>
-
+          {/* Coordinator */}
           <div className="border-t pt-4 space-y-3">
             <p className="font-semibold text-sm" style={{ color: '#0F3D1F' }}>Coordinator</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -459,7 +380,7 @@ function RunForm({ run, rescueEmail, onSaved, onClose }) {
           </div>
 
           <div className="flex gap-3 pt-2 border-t">
-            <Button onClick={handleSave} disabled={saving} style={{ background: '#0F3D1F' }}>
+            <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90">
               {saving ? 'Saving…' : (isEdit ? 'Update Run' : 'Create Run')}
             </Button>
             <Button variant="outline" onClick={onClose}>Cancel</Button>
@@ -554,12 +475,134 @@ function AnimalForm({ runId, animal, onSaved, onClose }) {
   );
 }
 
-function RunCard({ run, animals, onEdit, onShare, onAddAnimal, onEditAnimal, onDeleteAnimal, onStatusChange }) {
+const NEED_OPTIONS = [
+  { type: 'driver', label: 'Driver', icon: '🚗' },
+  { type: 'overnight', label: 'Overnight Stop', icon: '🏠' },
+  { type: 'foster', label: 'Foster', icon: '🐾' },
+  { type: 'coordinator', label: 'Coordinator', icon: '📋' },
+  { type: 'other', label: 'Other', icon: '🤝' },
+];
+
+function RecruitModal({ run, rescueEmail, onClose }) {
+  const [needs, setNeeds] = useState(
+    (run.volunteer_needs || []).length > 0
+      ? run.volunteer_needs
+      : [{ type: 'driver', label: '', description: '', spots: 1 }]
+  );
+  const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const signupUrl = `${window.location.origin}/TransportSignup?run=${run.id}`;
+
+  const addNeed = () => setNeeds(n => [...n, { type: 'driver', label: '', description: '', spots: 1 }]);
+  const removeNeed = (i) => setNeeds(n => n.filter((_, idx) => idx !== i));
+  const updateNeed = (i, k, v) => setNeeds(n => n.map((item, idx) => idx === i ? { ...item, [k]: v } : item));
+
+  const handleSave = async () => {
+    setSaving(true);
+    const { error } = await supabase.from('transport_runs').update({ volunteer_needs: needs }).eq('id', run.id);
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success('Needs saved!');
+    onClose(true);
+  };
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(signupUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast.success('Link copied!');
+    });
+  };
+
+  return (
+    <Dialog open onOpenChange={() => onClose(false)}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Recruit Volunteers</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-5 pt-1">
+          <p className="text-sm text-slate-500">List what you need help with, then share the signup link with your network.</p>
+
+          <div className="space-y-3">
+            {needs.map((need, i) => (
+              <div key={i} className="border rounded-xl p-4 space-y-3 bg-slate-50">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-slate-700">Need {i + 1}</p>
+                  {needs.length > 1 && (
+                    <button onClick={() => removeNeed(i)} className="p-1 hover:bg-red-50 rounded">
+                      <X className="w-3.5 h-3.5 text-red-400" />
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Type</Label>
+                    <Select value={need.type} onValueChange={v => updateNeed(i, 'type', v)}>
+                      <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {NEED_OPTIONS.map(o => (
+                          <SelectItem key={o.type} value={o.type}>{o.icon} {o.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Spots needed</Label>
+                    <Input
+                      type="number" min={1} max={20}
+                      className="h-9 text-sm"
+                      value={need.spots}
+                      onChange={e => updateNeed(i, 'spots', Number(e.target.value) || 1)}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Label (optional)</Label>
+                  <Input className="h-9 text-sm" placeholder="e.g. Leg 1: Phoenix → Flagstaff" value={need.label || ''} onChange={e => updateNeed(i, 'label', e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Details (optional)</Label>
+                  <Input className="h-9 text-sm" placeholder="e.g. Must have SUV or truck" value={need.description || ''} onChange={e => updateNeed(i, 'description', e.target.value)} />
+                </div>
+              </div>
+            ))}
+            <Button size="sm" variant="outline" onClick={addNeed} className="gap-1.5 text-xs">
+              <Plus className="w-3 h-3" /> Add Another Need
+            </Button>
+          </div>
+
+          <div className="flex gap-3 border-t pt-4">
+            <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90">
+              {saving ? 'Saving…' : 'Save & Get Link'}
+            </Button>
+            <Button variant="outline" onClick={() => onClose(false)}>Cancel</Button>
+          </div>
+
+          <div className="border rounded-xl p-4 bg-primary/5 border-primary/20 space-y-3">
+            <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Volunteer Signup Link</p>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 text-xs bg-white border rounded-lg px-3 py-2 truncate text-slate-700">{signupUrl}</code>
+              <Button size="sm" variant="outline" onClick={copyLink} className="shrink-0 gap-1.5">
+                {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
+              </Button>
+            </div>
+            <p className="text-xs text-slate-500">Share this link in your WhatsApp group, Messenger, or anywhere your volunteers hang out.</p>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, onEditAnimal, onDeleteAnimal, onStatusChange, onRecruit, onRefresh }) {
   const [expanded, setExpanded] = useState(false);
   const status = STATUS_COLORS[run.status] || STATUS_COLORS.pending;
   const date = run.transport_date ? new Date(run.transport_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : null;
-  const needsDriver = !run.driver_name;
+  const needsDriver = legs.some(l => !l.driver_name);
   const needsFosters = animals.some(a => !a.foster_name);
+  const firstLeg = legs[0];
+  const lastLeg = legs[legs.length - 1];
 
   return (
     <div className="bg-white rounded-2xl border overflow-hidden" style={{ borderColor: '#DEC0AA' }}>
@@ -575,19 +618,23 @@ function RunCard({ run, animals, onEdit, onShare, onAddAnimal, onEditAnimal, onD
             {needsFosters && <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">Needs Fosters</span>}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" style={{ color: '#2B5242' }}>
-            {date && <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{date}{run.transport_time ? ` · ${run.transport_time}` : ''}</span>}
-            {(run.pickup_location || run.dropoff_location) && (
-              <span className="flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5" />
-                {run.pickup_location || '?'}
-                <ArrowRight className="w-3 h-3" />
-                {run.dropoff_location || run.receiving_org_name || '?'}
+            {date && <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{date}{firstLeg?.pickup_time ? ` · ${firstLeg.pickup_time}` : ''}</span>}
+            {(firstLeg?.pickup_name || lastLeg?.dropoff_name) && (
+              <span className="flex items-center gap-1 flex-wrap">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span>{firstLeg.pickup_name || firstLeg.pickup_address || '?'}</span>
+                <ArrowRight className="w-3 h-3 shrink-0" />
+                <span>{lastLeg.dropoff_name || lastLeg.dropoff_address || run.receiving_org_name || '?'}</span>
+                {legs.length > 1 && <span className="text-xs text-slate-400">({legs.length} legs)</span>}
               </span>
             )}
             <span className="flex items-center gap-1"><Truck className="w-3.5 h-3.5" />{animals.length} animal{animals.length !== 1 ? 's' : ''}</span>
           </div>
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex gap-2 shrink-0 flex-wrap justify-end">
+          <Button size="sm" variant="outline" onClick={() => onRecruit(run)} className="rounded-lg gap-1.5 text-xs text-primary border-primary/30 hover:bg-primary/5">
+            <UserPlus className="w-3.5 h-3.5" /> Recruit
+          </Button>
           <Button size="sm" variant="outline" onClick={() => onShare(run)} className="rounded-lg gap-1.5 text-xs">
             <Share2 className="w-3.5 h-3.5" /> Share
           </Button>
@@ -623,35 +670,100 @@ function RunCard({ run, animals, onEdit, onShare, onAddAnimal, onEditAnimal, onD
             </div>
           </div>
 
-          {/* Run info */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-            <div className="rounded-xl p-3" style={{ background: '#F8F4F0' }}>
-              <p className="text-xs font-semibold text-slate-500 mb-1">Driver</p>
-              {run.driver_name ? (
-                <>
-                  <p className="font-medium" style={{ color: '#0F3D1F' }}>{run.driver_name}</p>
-                  {run.driver_phone && <p className="text-slate-500">{run.driver_phone}</p>}
-                  {run.driver_email && <p className="text-slate-500 truncate">{run.driver_email}</p>}
-                </>
-              ) : (
-                <p className="text-orange-600 font-medium">⚠️ Needed</p>
+          {/* Legs timeline */}
+          {legs.length > 0 && (
+            <div>
+              <p className="text-sm font-semibold mb-2" style={{ color: '#0F3D1F' }}>
+                Route {legs.length > 1 ? `· ${legs.length} legs` : ''}
+              </p>
+              <div className="space-y-2">
+                {legs.map((leg, i) => (
+                  <div key={leg.id} className="rounded-xl border text-sm overflow-hidden" style={{ borderColor: '#E8DDD4' }}>
+                    <div className="px-4 py-2 flex items-center gap-3" style={{ background: '#F8F4F0' }}>
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wide w-10 shrink-0">Leg {i + 1}</span>
+                      <div className="flex-1 flex items-center gap-2 flex-wrap min-w-0">
+                        <div className="flex items-center gap-1 min-w-0">
+                          <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="font-medium truncate" style={{ color: '#0F3D1F' }}>{leg.pickup_name || leg.pickup_address || '?'}</span>
+                          {leg.pickup_time && <span className="text-slate-400 text-xs shrink-0">@ {leg.pickup_time}</span>}
+                        </div>
+                        <ArrowRight className="w-3 h-3 text-slate-300 shrink-0" />
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className="font-medium truncate" style={{ color: '#0F3D1F' }}>{leg.dropoff_name || leg.dropoff_address || '?'}</span>
+                          {leg.dropoff_time && <span className="text-slate-400 text-xs shrink-0">@ {leg.dropoff_time}</span>}
+                        </div>
+                      </div>
+                    </div>
+                    {(leg.pickup_address || leg.dropoff_address || leg.driver_name) && (
+                      <div className="px-4 py-2 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5 text-xs text-slate-500">
+                        {leg.pickup_address && <span>📍 {leg.pickup_address}</span>}
+                        {leg.dropoff_address && <span>📍 {leg.dropoff_address}</span>}
+                        {leg.driver_name
+                          ? <span className="text-green-700">🚗 {leg.driver_name}{leg.driver_phone ? ` · ${leg.driver_phone}` : ''}</span>
+                          : <span className="text-orange-600 font-medium">🚗 Driver needed</span>
+                        }
+                      </div>
+                    )}
+                    {!leg.pickup_address && !leg.dropoff_address && !leg.driver_name && (
+                      <div className="px-4 py-1.5 text-xs">
+                        {leg.driver_name
+                          ? <span className="text-green-700">🚗 {leg.driver_name}{leg.driver_phone ? ` · ${leg.driver_phone}` : ''}</span>
+                          : <span className="text-orange-600 font-medium">🚗 Driver needed</span>
+                        }
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Receiving org & coordinator */}
+          {(run.receiving_org_name || run.coordinator_name) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              {run.receiving_org_name && (
+                <div className="rounded-xl p-3" style={{ background: '#F8F4F0' }}>
+                  <p className="text-xs font-semibold text-slate-500 mb-1">Receiving Org</p>
+                  <p className="font-medium" style={{ color: '#0F3D1F' }}>{run.receiving_org_name}</p>
+                  {run.receiving_contact_name && <p className="text-slate-500">{run.receiving_contact_name}</p>}
+                  {run.receiving_contact_phone && <p className="text-slate-500">{run.receiving_contact_phone}</p>}
+                </div>
+              )}
+              {run.coordinator_name && (
+                <div className="rounded-xl p-3" style={{ background: '#F8F4F0' }}>
+                  <p className="text-xs font-semibold text-slate-500 mb-1">Coordinator</p>
+                  <p className="font-medium" style={{ color: '#0F3D1F' }}>{run.coordinator_name}</p>
+                  {run.coordinator_email && <p className="text-slate-500 truncate">{run.coordinator_email}</p>}
+                </div>
               )}
             </div>
-            <div className="rounded-xl p-3" style={{ background: '#F8F4F0' }}>
-              <p className="text-xs font-semibold text-slate-500 mb-1">Receiving Org</p>
-              <p className="font-medium" style={{ color: '#0F3D1F' }}>{run.receiving_org_name || '—'}</p>
-              {run.receiving_contact_name && <p className="text-slate-500">{run.receiving_contact_name}</p>}
-              {run.receiving_contact_phone && <p className="text-slate-500">{run.receiving_contact_phone}</p>}
-            </div>
-            <div className="rounded-xl p-3" style={{ background: '#F8F4F0' }}>
-              <p className="text-xs font-semibold text-slate-500 mb-1">Coordinator</p>
-              <p className="font-medium" style={{ color: '#0F3D1F' }}>{run.coordinator_name || '—'}</p>
-              {run.coordinator_email && <p className="text-slate-500 truncate">{run.coordinator_email}</p>}
-            </div>
-          </div>
+          )}
 
           {run.notes && (
-            <p className="text-sm text-slate-600 bg-amber-50 rounded-xl px-3 py-2 border border-amber-100">{run.notes}</p>
+            <p className="text-sm text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200">{run.notes}</p>
+          )}
+
+          {/* Volunteer signups */}
+          {signups.length > 0 && (
+            <div>
+              <p className="text-sm font-semibold mb-2" style={{ color: '#0F3D1F' }}>Volunteer Signups ({signups.length})</p>
+              <div className="space-y-2">
+                {signups.map(s => (
+                  <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl border text-sm" style={{ borderColor: '#E8DDD4' }}>
+                    <span className="text-lg">{NEED_OPTIONS.find(o => o.type === s.need_type)?.icon || '🤝'}</span>
+                    <div className="flex-1 min-w-0">
+                      <span className="font-semibold" style={{ color: '#0F3D1F' }}>{s.volunteer_name}</span>
+                      <span className="text-slate-500 ml-2 capitalize text-xs">· {s.need_type}</span>
+                      {s.volunteer_phone && <p className="text-xs text-slate-400">{s.volunteer_phone}</p>}
+                      {s.volunteer_email && <p className="text-xs text-slate-400">{s.volunteer_email}</p>}
+                    </div>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${s.status === 'confirmed' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                      {s.status === 'confirmed' ? 'Confirmed' : 'Pending'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
 
           {/* Animals */}
@@ -703,6 +815,7 @@ export default function TransfersTab({ rescueEmail }) {
   const [showRunForm, setShowRunForm] = useState(false);
   const [editingRun, setEditingRun] = useState(null);
   const [sharingRun, setSharingRun] = useState(null);
+  const [recruitingRun, setRecruitingRun] = useState(null);
   const [addAnimalRunId, setAddAnimalRunId] = useState(null);
   const [editingAnimal, setEditingAnimal] = useState(null);
   const [statusFilter, setStatusFilter] = useState('active');
@@ -726,10 +839,31 @@ export default function TransfersTab({ rescueEmail }) {
     queryFn: async () => {
       if (!runs.length) return [];
       const runIds = runs.map(r => r.id);
-      const { data, error } = await supabase
-        .from('transport_animals')
-        .select('*')
-        .in('run_id', runIds);
+      const { data, error } = await supabase.from('transport_animals').select('*').in('run_id', runIds);
+      if (error) throw error;
+      return data;
+    },
+    enabled: runs.length > 0,
+  });
+
+  const { data: signups = [] } = useQuery({
+    queryKey: ['transport-signups', rescueEmail],
+    queryFn: async () => {
+      if (!runs.length) return [];
+      const runIds = runs.map(r => r.id);
+      const { data, error } = await supabase.from('transport_volunteer_signups').select('*').in('run_id', runIds);
+      if (error) throw error;
+      return data;
+    },
+    enabled: runs.length > 0,
+  });
+
+  const { data: legs = [] } = useQuery({
+    queryKey: ['transport-legs', rescueEmail],
+    queryFn: async () => {
+      if (!runs.length) return [];
+      const runIds = runs.map(r => r.id);
+      const { data, error } = await supabase.from('transport_legs').select('*').in('run_id', runIds).order('leg_order', { ascending: true });
       if (error) throw error;
       return data;
     },
@@ -739,6 +873,8 @@ export default function TransfersTab({ rescueEmail }) {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['transport-runs', rescueEmail] });
     qc.invalidateQueries({ queryKey: ['transport-animals', rescueEmail] });
+    qc.invalidateQueries({ queryKey: ['transport-signups', rescueEmail] });
+    qc.invalidateQueries({ queryKey: ['transport-legs', rescueEmail] });
   };
 
   const handleStatusChange = async (runId, status) => {
@@ -762,6 +898,8 @@ export default function TransfersTab({ rescueEmail }) {
   });
 
   const animalsForRun = (runId) => animals.filter(a => a.run_id === runId);
+  const legsForRun = (runId) => legs.filter(l => l.run_id === runId);
+  const signupsForRun = (runId) => signups.filter(s => s.run_id === runId);
 
   return (
     <div className="space-y-6">
@@ -775,9 +913,6 @@ export default function TransfersTab({ rescueEmail }) {
           <Plus className="w-4 h-4" /> New Transport Run
         </Button>
       </div>
-
-      {/* Communication Preferences */}
-      <CommPrefs rescueEmail={rescueEmail} />
 
       {/* Filter tabs */}
       <div className="flex gap-2">
@@ -816,13 +951,17 @@ export default function TransfersTab({ rescueEmail }) {
             <RunCard
               key={run.id}
               run={run}
+              legs={legsForRun(run.id)}
               animals={animalsForRun(run.id)}
+              signups={signupsForRun(run.id)}
               onEdit={r => setEditingRun(r)}
               onShare={r => setSharingRun({ run: r, animals: animalsForRun(r.id) })}
+              onRecruit={r => setRecruitingRun(r)}
               onAddAnimal={runId => setAddAnimalRunId(runId)}
               onEditAnimal={a => setEditingAnimal(a)}
               onDeleteAnimal={handleDeleteAnimal}
               onStatusChange={handleStatusChange}
+              onRefresh={refresh}
             />
           ))}
         </div>
@@ -832,6 +971,7 @@ export default function TransfersTab({ rescueEmail }) {
       {(showRunForm || editingRun) && (
         <RunForm
           run={editingRun}
+          existingLegs={editingRun ? legsForRun(editingRun.id) : []}
           rescueEmail={rescueEmail}
           onSaved={() => { setShowRunForm(false); setEditingRun(null); refresh(); }}
           onClose={() => { setShowRunForm(false); setEditingRun(null); }}
@@ -858,6 +998,13 @@ export default function TransfersTab({ rescueEmail }) {
           animals={sharingRun.animals}
           rescueEmail={rescueEmail}
           onClose={() => setSharingRun(null)}
+        />
+      )}
+      {recruitingRun && (
+        <RecruitModal
+          run={recruitingRun}
+          rescueEmail={rescueEmail}
+          onClose={(saved) => { setRecruitingRun(null); if (saved) refresh(); }}
         />
       )}
     </div>

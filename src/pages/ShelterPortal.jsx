@@ -477,7 +477,7 @@ export default function ShelterPortal() {
             <TabsList className="flex w-max sm:w-full gap-1 p-1.5 rounded-lg bg-[hsl(var(--background))] [&>button[data-state=active]]:bg-[#b1511d] [&>button[data-state=active]]:text-white [&>button]:hover:bg-slate-100 [&>button[data-state=active]]:hover:bg-[#a03f17]">
               <TabsTrigger value="manage" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Manage</TabsTrigger>
               <TabsTrigger value="applications" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Applications</TabsTrigger>
-              <TabsTrigger value="transfers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Transfers</TabsTrigger>
+              <TabsTrigger value="transfers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Transport</TabsTrigger>
               <TabsTrigger value="foster" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Fosters</TabsTrigger>
               <TabsTrigger value="ai-assistant" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">assistant</TabsTrigger>
               <TabsTrigger value="my-pets" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">My Pets</TabsTrigger>
