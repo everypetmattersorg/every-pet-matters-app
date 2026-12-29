@@ -195,7 +195,7 @@ const BLANK_ANIMAL = () => ({
   transport_status: 'pending',
 });
 
-function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onClose }) {
+function RunForm({ run, existingLegs, existingAnimals, rescueEmail, isAdmin, onSaved, onClose }) {
   const isEdit = !!run;
   const [form, setForm] = useState({
     run_name: run?.run_name || '',
@@ -231,7 +231,8 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
         .select('name')
         .eq('email', rescueEmail)
         .maybeSingle();
-      // If no rescue record found, load all pets (admin/coordinator view)
+      // No rescue record: admins see all pets, non-admins see nothing
+      if (!rescue?.name && !isAdmin) return [];
       let query = supabase
         .from('pets')
         .select('id, name, species, breed, size, photo_url, contact_name, contact_email, contact_phone, source')
@@ -1088,7 +1089,7 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
   );
 }
 
-export default function TransfersTab({ rescueEmail }) {
+export default function TransfersTab({ rescueEmail, isAdmin = false }) {
   const qc = useQueryClient();
   const [showRunForm, setShowRunForm] = useState(false);
   const [editingRun, setEditingRun] = useState(null);
@@ -1293,6 +1294,7 @@ export default function TransfersTab({ rescueEmail }) {
           existingLegs={editingRun ? legsForRun(editingRun.id) : []}
           existingAnimals={editingRun ? animalsForRun(editingRun.id) : []}
           rescueEmail={rescueEmail}
+          isAdmin={isAdmin}
           onSaved={() => { setShowRunForm(false); setEditingRun(null); refresh(); }}
           onClose={() => { setShowRunForm(false); setEditingRun(null); }}
         />
