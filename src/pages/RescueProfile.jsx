@@ -177,14 +177,20 @@ export default function RescueProfile() {
                   </div>
                 </div>
 
-                <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8 md:w-80">
+                <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8 md:w-80 space-y-4">
                   <div className="text-center">
-                    <div className="text-5xl font-bold text-primary mb-2">{pets.length}</div>
-                    <div className="text-slate-700 font-medium">Pets Available for Adoption</div>
-                    <div className="text-slate-500 text-sm mt-2">
-                      Give a home to a pet in need
-                    </div>
+                    <div className="text-5xl font-bold text-primary mb-1">{pets.length}</div>
+                    <div className="text-slate-700 font-medium">Pets Available</div>
+                    <div className="text-slate-500 text-sm mt-1">Give a home to a pet in need</div>
                   </div>
+                  {pets.filter(p => p.shelter_status?.toLowerCase().includes('foster')).length > 0 && (
+                    <div className="text-center border-t border-primary/20 pt-4">
+                      <div className="text-3xl font-bold text-secondary mb-1">
+                        {pets.filter(p => p.shelter_status?.toLowerCase().includes('foster')).length}
+                      </div>
+                      <div className="text-slate-700 font-medium text-sm">Available for Foster</div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
