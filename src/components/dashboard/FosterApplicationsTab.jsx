@@ -37,13 +37,13 @@ export default function FosterApplicationsTab({ rescueEmail, currentUser }) {
     return acc;
   }, {});
 
-  if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-rose-500" /></div>;
+  if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-          <Users className="w-5 h-5 text-rose-500" /> Foster Applications
+          <Users className="w-5 h-5 text-primary" /> Foster Applications
           <span className="text-base font-normal text-slate-500">({applications.length})</span>
         </h2>
         <div className="relative w-64">
@@ -56,7 +56,7 @@ export default function FosterApplicationsTab({ rescueEmail, currentUser }) {
       <div className="flex flex-wrap gap-2">
         {STATUSES.map(s => (
           <button key={s} onClick={() => setStatusFilter(s)}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${statusFilter === s ? "bg-rose-500 text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+            className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${statusFilter === s ? "bg-primary text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
             {s.charAt(0).toUpperCase() + s.slice(1)} ({counts[s]})
           </button>
         ))}
