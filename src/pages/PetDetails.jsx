@@ -159,7 +159,8 @@ export default function PetDetails() {
   // Resolved display values
   const displayLocation = pet.location
     || (pet.rescue_city ? [pet.rescue_city, pet.rescue_state].filter(Boolean).join(', ') : null)
-    || (rescue?.city ? [rescue.city, rescue.state].filter(Boolean).join(', ') : null);
+    || rescue?.address
+    || (rescue?.city ? [rescue.city, rescue.state, rescue.zip].filter(Boolean).join(', ') : null);
   const displayLat = pet.latitude || pet._lat || (rescue?.latitude ? parseFloat(rescue.latitude) : null);
   const displayLng = pet.longitude || pet._lng || (rescue?.longitude ? parseFloat(rescue.longitude) : null);
   const contactName = pet.contact_name || (isAdoptable ? rescue?.name : null);
