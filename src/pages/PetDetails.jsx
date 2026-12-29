@@ -176,9 +176,20 @@ export default function PetDetails() {
             <ArrowLeft className="w-4 h-4" /> Go back
           </Button>
           <span className="text-slate-300">|</span>
-          <span className="text-sm text-slate-500">
-            {isAdoptable ? (pet.rescue_name || 'Shelter Pet') : pet.status === 'lost' ? 'Lost Pet' : 'Found Pet'}
-          </span>
+          {isAdoptable && (pet.rescue_name || rescue?.name) ? (
+            <Link
+              to={rescue?.email
+                ? `${createPageUrl('RescueProfile')}?email=${encodeURIComponent(rescue.email)}`
+                : `${createPageUrl('RescueProfile')}?name=${encodeURIComponent(pet.rescue_name || rescue.name)}`}
+              className="text-sm text-primary hover:underline"
+            >
+              {pet.rescue_name || rescue?.name}
+            </Link>
+          ) : (
+            <span className="text-sm text-slate-500">
+              {pet.status === 'lost' ? 'Lost Pet' : pet.status === 'found' ? 'Found Pet' : 'Shelter Pet'}
+            </span>
+          )}
         </div>
       </div>
 
