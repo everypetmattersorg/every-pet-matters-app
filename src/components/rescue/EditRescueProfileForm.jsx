@@ -41,6 +41,11 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
     open_hours: '',
   });
 
+  // Sync when rescue loads (useState initial value is set once on mount)
+  React.useEffect(() => {
+    if (rescue) setFormData(rescue);
+  }, [rescue?.id]);
+
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
@@ -81,7 +86,7 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
       setTimeout(() => setSuccess(false), 3000);
       if (onSaved) onSaved();
     } catch (err) {
-      setError('Failed to save profile. Please try again.');
+      setError(`Failed to save profile: ${err?.message || 'Please try again.'}`);
       console.error(err);
     } finally {
       setLoading(false);
