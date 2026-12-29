@@ -162,7 +162,7 @@ function ShelterPetCard({ pet, onEdit }) {
         <div className="flex flex-wrap gap-1 mt-auto pt-1">
           {pet.urgent && <Badge className="bg-red-100 text-red-700 text-xs">Urgent</Badge>}
           {pet.rescue_needed && <Badge className="bg-orange-100 text-orange-700 text-xs">Rescue Needed</Badge>}
-          {pet.transfer_needed && <Badge className="bg-blue-100 text-blue-700 text-xs">Transfer</Badge>}
+          {pet.transfer_needed && <Badge className="bg-primary/10 text-primary text-xs">Transfer</Badge>}
           {pet.vaccinated && <Badge className="bg-green-100 text-green-700 text-xs">Vaccinated</Badge>}
           {pet.spayed_neutered && <Badge className="bg-green-100 text-green-700 text-xs">Spayed/Neutered</Badge>}
         </div>
@@ -488,9 +488,9 @@ export default function ShelterPortal() {
 
           {/* assistant Tab */}
           <TabsContent value="ai-assistant" className="space-y-6">
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <p className="text-sm text-blue-900 font-medium mb-2">💡 What I can help with:</p>
-              <ul className="text-sm text-blue-800 space-y-1">
+            <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
+              <p className="text-sm text-primary font-medium mb-2">💡 What I can help with:</p>
+              <ul className="text-sm text-slate-700 space-y-1">
                 <li>✨ Generate compelling pet descriptions to attract adopters</li>
                 <li>📱 Draft engaging social media posts about adoptions and events</li>
                 <li>💑 Suggest potential matches between pets and adoption applicants</li>
@@ -572,7 +572,7 @@ export default function ShelterPortal() {
                   <Button type="button" variant="ghost" size="sm" onClick={() => setShowForm(false)}>← Back</Button>
                 </div>
                 {selectedPlatform?.docsUrl &&
-                  <a href={selectedPlatform.docsUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                  <a href={selectedPlatform.docsUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline flex items-center gap-1">
                     <ExternalLink className="w-3 h-3" /> {selectedPlatform.docsLabel}
                   </a>
                   }

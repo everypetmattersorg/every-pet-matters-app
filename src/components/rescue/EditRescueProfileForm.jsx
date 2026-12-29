@@ -136,7 +136,7 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
               key={opt.value}
               type="button"
               onClick={() => setFormData(prev => ({ ...prev, org_type: opt.value }))}
-              className={`flex-1 p-4 rounded-xl border-2 text-left transition ${formData.org_type === opt.value ? 'border-rose-500 bg-rose-50' : 'border-slate-200 hover:border-slate-300'}`}
+              className={`flex-1 p-4 rounded-xl border-2 text-left transition ${formData.org_type === opt.value ? 'border-primary bg-primary/5' : 'border-slate-200 hover:border-slate-300'}`}
             >
               <div className="font-semibold text-slate-800">{opt.label}</div>
               <div className="text-xs text-slate-500 mt-1">{opt.desc}</div>
@@ -305,7 +305,7 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
                 }}
                 className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                   (formData.services_offered || []).includes(service)
-                    ? 'bg-rose-600 text-white'
+                    ? 'bg-primary text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -399,7 +399,7 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
 
       {/* Rescue-specific fields */}
       {formData.org_type === 'rescue' && (
-        <div className="space-y-4 p-4 bg-blue-50 rounded-lg border border-blue-100">
+        <div className="space-y-4 p-4 bg-primary/5 rounded-lg border border-primary/20">
           <h3 className="font-semibold text-slate-800">Rescue Details</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -429,7 +429,7 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
 
       {/* Shelter-specific fields */}
       {formData.org_type === 'shelter' && (
-        <div className="space-y-4 p-4 bg-amber-50 rounded-lg border border-amber-100">
+        <div className="space-y-4 p-4 bg-secondary/5 rounded-lg border border-secondary/20">
           <h3 className="font-semibold text-slate-800">Shelter Details</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -478,7 +478,7 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
                   }}
                   className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                     (formData.intake_types || []).includes(type)
-                      ? 'bg-amber-500 text-white'
+                      ? 'bg-secondary text-white'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
@@ -548,7 +548,7 @@ export default function EditRescueProfileForm({ rescue, userEmail, onSaved }) {
         <Button
           type="submit"
           disabled={loading}
-          className="flex-1 bg-rose-600 hover:bg-rose-700 rounded-xl"
+          className="flex-1 bg-primary hover:bg-primary/90 rounded-xl"
         >
           {loading ? (
             <>
