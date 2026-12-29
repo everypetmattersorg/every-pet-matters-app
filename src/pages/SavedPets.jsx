@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PetCard from '@/components/pets/PetCard';
+import AdoptablePetCard from '@/components/adopt/AdoptablePetCard';
 import UserPreferencesPanel from '@/components/preferences/UserPreferencesPanel';
 
 export default function SavedPets() {
@@ -17,15 +18,25 @@ export default function SavedPets() {
     enabled: !!user?.email,
   });
 
-  const { data: pets = [], isLoading: petsLoading } = useQuery({
+  const adoptableFavIds = new Set(favorites.filter(f => f.pet_type === 'adoptable').map(f => f.pet_id));
+  const lostFoundFavIds = new Set(favorites.filter(f => f.pet_type !== 'adoptable').map(f => f.pet_id));
+
+  const { data: lostFoundPets = [], isLoading: lfLoading } = useQuery({
     queryKey: ['all-pets-saved'],
     queryFn: () => base44.entities.Pet.list('-created_date', 500),
-    enabled: favorites.length > 0,
+    enabled: lostFoundFavIds.size > 0,
   });
 
-  const savedPetIds = new Set(favorites.map(f => f.pet_id));
-  const savedPets = pets.filter(p => savedPetIds.has(p.id));
-  const isLoading = favLoading || petsLoading;
+  const { data: adoptablePets = [], isLoading: adoptLoading } = useQuery({
+    queryKey: ['all-adoptable-saved'],
+    queryFn: () => base44.entities.AdoptablePet.list('-created_date', 500),
+    enabled: adoptableFavIds.size > 0,
+  });
+
+  const savedLostFound = lostFoundPets.filter(p => lostFoundFavIds.has(p.id));
+  const savedAdoptable = adoptablePets.filter(p => adoptableFavIds.has(p.id));
+  const totalSaved = savedLostFound.length + savedAdoptable.length;
+  const isLoading = favLoading || lfLoading || adoptLoading;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -38,7 +49,7 @@ export default function SavedPets() {
           </Link>
           <div>
             <h1 className="text-xl font-bold">❤️ My Saved Pets</h1>
-            <p className="text-xs text-muted-foreground">{savedPets.length} saved pet{savedPets.length !== 1 ? 's' : ''}</p>
+            <p className="text-xs text-muted-foreground">{totalSaved} saved pet{totalSaved !== 1 ? 's' : ''}</p>
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-4 flex gap-1 mt-2">
@@ -54,18 +65,21 @@ export default function SavedPets() {
           <div className="flex justify-center py-24">
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
-        ) : savedPets.length === 0 ? (
+        ) : totalSaved === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-muted-foreground gap-3">
             <span className="text-5xl">🐾</span>
             <p className="text-lg font-medium">No saved pets yet</p>
             <p className="text-sm">Click the ♡ heart on any pet to save it here</p>
-            <Link to="/PetDashboard">
-              <Button variant="outline" className="mt-2">Browse Pets</Button>
+            <Link to="/Adopt">
+              <Button variant="outline" className="mt-2">Browse Adoptable Pets</Button>
             </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            {savedPets.map(pet => (
+            {savedAdoptable.map(pet => (
+              <AdoptablePetCard key={pet.id} pet={pet} onSelect={() => {}} shelterLocMap={{}} />
+            ))}
+            {savedLostFound.map(pet => (
               <PetCard key={pet.id} pet={pet} distance={null} onStatusUpdate={() => {}} />
             ))}
           </div>

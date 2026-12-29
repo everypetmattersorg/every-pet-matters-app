@@ -5,10 +5,41 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useState, useEffect, useRef } from "react";
 import { createPageUrl } from "@/utils";
+import { base44 } from "@/api/supabaseClient";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleCompare, shelterLocMap }) {
   const [showShareMenu, setShowShareMenu] = useState(false);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [user, setUser] = useState(null);
   const shareRef = useRef(null);
+
+  useEffect(() => {
+    base44.auth.me().then(u => {
+      setUser(u);
+      if (!u) return;
+      base44.entities.Favorite.filter({ user_email: u.email, pet_id: pet.id, pet_type: 'adoptable' })
+        .then(favs => setIsFavorited(favs.length > 0))
+        .catch(() => {});
+    }).catch(() => {});
+  }, [pet.id]);
+
+  const favoriteMutation = useMutation({
+    mutationFn: async () => {
+      if (!user) { toast.error('Sign in to save pets'); return; }
+      if (isFavorited) {
+        const favs = await base44.entities.Favorite.filter({ user_email: user.email, pet_id: pet.id, pet_type: 'adoptable' });
+        if (favs.length > 0) await base44.entities.Favorite.delete(favs[0].id);
+      } else {
+        await base44.entities.Favorite.create({ user_email: user.email, pet_id: pet.id, pet_type: 'adoptable' });
+      }
+    },
+    onSuccess: () => {
+      setIsFavorited(f => !f);
+      toast.success(isFavorited ? 'Removed from saved pets' : 'Saved!');
+    },
+  });
 
   useEffect(() => {
     if (!showShareMenu) return;
@@ -77,12 +108,21 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
 
           <PetPillTags pet={pet} source="adoptable" />
 
+          {/* Heart / save button */}
+          <button
+            onClick={(e) => { e.stopPropagation(); favoriteMutation.mutate(); }}
+            title={isFavorited ? "Remove from saved" : "Save pet"}
+            className="absolute top-3 right-3 bg-white/90 hover:bg-white p-2 rounded-full transition"
+          >
+            <Heart className={`w-4 h-4 ${isFavorited ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}`} />
+          </button>
+
           {/* Compare button */}
           {onToggleCompare && (
             <button
               onClick={(e) => { e.stopPropagation(); onToggleCompare(e); }}
               title={isComparing ? "Remove from compare" : "Add to compare"}
-              className={`absolute top-3 right-3 bg-white/90 hover:bg-white p-2 rounded-full transition ${isComparing ? "text-violet-600" : "text-slate-400"}`}
+              className={`absolute top-3 right-12 bg-white/90 hover:bg-white p-2 rounded-full transition ${isComparing ? "text-violet-600" : "text-slate-400"}`}
             >
               <GitCompare className="w-4 h-4" />
             </button>
