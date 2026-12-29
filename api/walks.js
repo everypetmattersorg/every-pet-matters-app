@@ -597,6 +597,22 @@ async function adminAction(req, body) {
     case 'admin_set_booking_status': {
       if (!['booked', 'cancelled', 'completed', 'no_show'].includes(body.status)) throw new HttpError(400, 'Bad status');
       await sb('PATCH', `walk_bookings?id=eq.${q(body.booking_id)}&program_id=eq.${program.id}`, { status: body.status }, 'return=minimal');
+      if (body.status === 'cancelled') {
+        const rows = await sb('GET', `walk_bookings?id=eq.${q(body.booking_id)}&select=walk_date,start_time,token,walk_volunteers(name,email)`);
+        const booking = rows?.[0];
+        const vol = booking?.walk_volunteers;
+        if (vol?.email) {
+          const dateStr = fmtDate(booking.walk_date);
+          const timeStr = booking.start_time ? fmtTime(booking.start_time.slice(0, 5)) : null;
+          const when = timeStr ? `${dateStr} at ${timeStr}` : dateStr;
+          await sendEmail(vol.email, `Your dog walk on ${dateStr} has been cancelled`, [
+            `Hi ${vol.name?.split(' ')[0] || vol.name || 'there'},`,
+            `Your upcoming dog walk on ${when} at ${program.shelter_name || program.name} has been cancelled by the coordinator.`,
+            `If you have questions or would like to reschedule, please reach out to the shelter directly.`,
+            `Thank you for your support of Every Pet Matters!`,
+          ]);
+        }
+      }
       return { ok: true };
     }
     case 'admin_sync_shelterluv':
