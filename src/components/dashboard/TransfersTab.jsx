@@ -46,7 +46,7 @@ const PLATFORMS = [
 function buildShareMessage(run, animals) {
   const date = run.transport_date ? new Date(run.transport_date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : 'TBD';
   const animalList = animals.length
-    ? animals.map(a => `• ${a.pet_name}${a.pet_breed ? ` (${a.pet_breed})` : ''}`).join('\n')
+    ? animals.map(a => `• ${a.pet_name}${a.pet_species ? ` (${a.pet_species})` : ''}`).join('\n')
     : '• (no animals added yet)';
 
   const openNeeds = [];
@@ -185,7 +185,7 @@ const BLANK_LEG = () => ({
 const BLANK_ANIMAL = () => ({
   _key: Math.random(),
   id: null,
-  pet_name: '', pet_species: '', pet_breed: '',
+  pet_name: '', pet_species: '', pet_size: '',
   foster_name: '', foster_email: '', foster_phone: '',
   crate_number: '', notes: '',
   transport_status: 'pending',
@@ -222,10 +222,16 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
   const { data: rescuePets = [] } = useQuery({
     queryKey: ['rescue-pets-for-transport', rescueEmail],
     queryFn: async () => {
+      const { data: rescue } = await supabase
+        .from('rescues')
+        .select('name')
+        .eq('email', rescueEmail)
+        .maybeSingle();
+      if (!rescue?.name) return [];
       const { data, error } = await supabase
         .from('pets')
-        .select('id, name, species, breed, photo_url, contact_name, contact_email, contact_phone')
-        .eq('source', rescueEmail)
+        .select('id, name, species, breed, size, photo_url, contact_name, contact_email, contact_phone')
+        .ilike('source', rescue.name)
         .order('name', { ascending: true })
         .limit(200);
       if (error) throw error;
@@ -241,7 +247,7 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
       ...BLANK_ANIMAL(),
       pet_name: pet.name || '',
       pet_species: pet.species || '',
-      pet_breed: pet.breed || '',
+      pet_size: pet.size || '',
       source_pet_id: pet.id,
       photo_url: pet.photo_url || '',
       foster_name: pet.contact_name || '',
@@ -476,7 +482,7 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
                             }
                             <div className="flex-1 min-w-0">
                               <p className="font-semibold text-sm truncate" style={{ color: '#0F3D1F' }}>{pet.name}</p>
-                              <p className="text-xs text-slate-400 truncate">{[pet.species, pet.breed].filter(Boolean).join(' · ')}</p>
+                              <p className="text-xs text-slate-400 truncate">{[pet.species, pet.size].filter(Boolean).join(' · ')}</p>
                             </div>
                             {added
                               ? <span className="text-xs text-slate-400 shrink-0">Added</span>
@@ -525,8 +531,16 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
                     <Input className="h-9 text-sm" value={animal.pet_species} onChange={e => setAnimal(i, 'pet_species', e.target.value)} placeholder="Dog, Cat…" />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-slate-500">Breed</Label>
-                    <Input className="h-9 text-sm" value={animal.pet_breed} onChange={e => setAnimal(i, 'pet_breed', e.target.value)} placeholder="Breed" />
+                    <Label className="text-xs text-slate-500">Size</Label>
+                    <Select value={animal.pet_size} onValueChange={v => setAnimal(i, 'pet_size', v)}>
+                      <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Size…" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="small">Small</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="large">Large</SelectItem>
+                        <SelectItem value="xlarge">X-Large</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1036,7 +1050,7 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
                   <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl border text-sm" style={{ borderColor: '#E8DDD4' }}>
                     <div className="flex-1 min-w-0">
                       <span className="font-semibold" style={{ color: '#0F3D1F' }}>{a.pet_name}</span>
-                      {a.pet_breed && <span className="text-slate-500"> · {a.pet_breed}</span>}
+                      {a.pet_size && <span className="text-slate-500 capitalize"> · {a.pet_size}</span>}
                       {a.crate_number && <span className="ml-2 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-xs">Crate {a.crate_number}</span>}
                       {a.foster_name ? (
                         <span className="ml-2 text-green-700 text-xs">🏠 {a.foster_name}</span>
