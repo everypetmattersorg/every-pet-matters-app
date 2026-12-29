@@ -197,26 +197,30 @@ export default function PetDetails() {
   const displayDate = pet.date_lost_found || pet.created_date;
   const displayLat = pet.latitude || pet._lat || (rescue?.latitude ? parseFloat(rescue.latitude) : null);
   const displayLng = pet.longitude || pet._lng || (rescue?.longitude ? parseFloat(rescue.longitude) : null);
-  const headerGradient = statusBgColors[pet.status] || 'from-orange-500 to-orange-600';
   const statusBadgeClass = statusColors[pet.status] || 'bg-orange-100 text-orange-700 border-orange-200';
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100">
       {/* Header */}
-      <div className={`bg-gradient-to-r ${headerGradient} text-white`}>
-        <div className="max-w-4xl mx-auto px-4 py-6">
-          <Button 
-            variant="outline"
-            className="text-white border-white hover:bg-white/20"
+      <div className="border-b bg-white">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => navigate(-1)}
+            className="gap-1 text-slate-600"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
+            <ArrowLeft className="w-4 h-4" />
             Go back
           </Button>
+          <span className="text-slate-300">|</span>
+          <span className="text-sm text-slate-500">
+            {isAdoptable ? (pet.rescue_name || 'Shelter Pet') : (pet.status === 'lost' ? 'Lost Pet' : pet.status === 'found' ? 'Found Pet' : 'Pet Details')}
+          </span>
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 pb-12 -mt-6">
+      <div className="max-w-4xl mx-auto px-4 py-8 pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-3 space-y-6">
