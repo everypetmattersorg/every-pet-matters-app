@@ -688,8 +688,9 @@ function RecruitModal({ run, rescueEmail, onClose }) {
   );
 }
 
-function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, onEditAnimal, onDeleteAnimal, onStatusChange, onRecruit, onRefresh }) {
+function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, onEditAnimal, onDeleteAnimal, onStatusChange, onRecruit, onRefresh, onConfirmSignup }) {
   const [expanded, setExpanded] = useState(false);
+  const [confirmingSignup, setConfirmingSignup] = useState(null);
   const status = STATUS_COLORS[run.status] || STATUS_COLORS.pending;
   const date = run.transport_date ? new Date(run.transport_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : null;
   const needsDriver = legs.some(l => !l.driver_name);
@@ -842,21 +843,77 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
               <p className="text-sm font-semibold mb-2" style={{ color: '#0F3D1F' }}>Volunteer Signups ({signups.length})</p>
               <div className="space-y-2">
                 {signups.map(s => (
-                  <div key={s.id} className="flex items-center gap-3 p-3 rounded-xl border text-sm" style={{ borderColor: '#E8DDD4' }}>
-                    <span className="text-lg">{NEED_OPTIONS.find(o => o.type === s.need_type)?.icon || '🤝'}</span>
-                    <div className="flex-1 min-w-0">
-                      <span className="font-semibold" style={{ color: '#0F3D1F' }}>{s.volunteer_name}</span>
-                      <span className="text-slate-500 ml-2 capitalize text-xs">· {s.need_type}</span>
-                      {s.volunteer_phone && <p className="text-xs text-slate-400">{s.volunteer_phone}</p>}
-                      {s.volunteer_email && <p className="text-xs text-slate-400">{s.volunteer_email}</p>}
+                  <div key={s.id} className="p-3 rounded-xl border text-sm space-y-2" style={{ borderColor: '#E8DDD4' }}>
+                    <div className="flex items-start gap-3">
+                      <span className="text-lg mt-0.5">{NEED_OPTIONS.find(o => o.type === s.need_type)?.icon || '🤝'}</span>
+                      <div className="flex-1 min-w-0">
+                        <span className="font-semibold" style={{ color: '#0F3D1F' }}>{s.volunteer_name}</span>
+                        <span className="text-slate-500 ml-2 capitalize text-xs">· {s.need_type}</span>
+                        {s.volunteer_phone && <p className="text-xs text-slate-400">{s.volunteer_phone}</p>}
+                        {s.volunteer_email && <p className="text-xs text-slate-400">{s.volunteer_email}</p>}
+                        {s.notes && <p className="text-xs text-slate-400 italic mt-0.5">"{s.notes}"</p>}
+                      </div>
+                      <span className={`shrink-0 text-xs px-2 py-0.5 rounded-full font-medium ${
+                        s.status === 'confirmed' ? 'bg-green-100 text-green-700' :
+                        s.status === 'declined' ? 'bg-red-100 text-red-600' :
+                        'bg-yellow-100 text-yellow-700'
+                      }`}>
+                        {s.status === 'confirmed' ? 'Confirmed' : s.status === 'declined' ? 'Declined' : 'Pending'}
+                      </span>
                     </div>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${s.status === 'confirmed' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
-                      {s.status === 'confirmed' ? 'Confirmed' : 'Pending'}
-                    </span>
+                    {s.status === 'pending' && (
+                      <div className="flex gap-2 pl-9">
+                        <Button size="sm" className="h-7 text-xs gap-1 bg-green-600 hover:bg-green-700 text-white"
+                          onClick={() => setConfirmingSignup(s)}>
+                          <Check className="w-3 h-3" /> Confirm
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-red-500 border-red-200 hover:bg-red-50"
+                          onClick={() => onConfirmSignup(s, 'declined', null)}>
+                          <X className="w-3 h-3" /> Decline
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
             </div>
+          )}
+
+          {/* Leg assignment dialog */}
+          {confirmingSignup && (
+            <Dialog open onOpenChange={() => setConfirmingSignup(null)}>
+              <DialogContent className="max-w-sm">
+                <DialogHeader>
+                  <DialogTitle>Confirm Volunteer</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-3 py-1">
+                  <p className="text-sm text-slate-600">
+                    Confirming <strong>{confirmingSignup.volunteer_name}</strong> as a volunteer.
+                    Would you like to assign them as the driver for a specific leg?
+                  </p>
+                  <div className="space-y-2">
+                    {legs.map((leg, i) => (
+                      <button key={leg.id || leg._key || i}
+                        className="w-full text-left p-3 rounded-xl border hover:bg-green-50 text-sm transition-colors"
+                        style={{ borderColor: '#E8DDD4' }}
+                        onClick={() => { onConfirmSignup(confirmingSignup, 'confirmed', leg); setConfirmingSignup(null); }}>
+                        <span className="font-medium" style={{ color: '#0F3D1F' }}>Leg {i + 1}</span>
+                        <span className="text-slate-500 ml-2 text-xs">
+                          {leg.pickup_name || leg.pickup_address || '?'} → {leg.dropoff_name || leg.dropoff_address || '?'}
+                          {leg.pickup_time ? ` · ${fmtTime(leg.pickup_time)}` : ''}
+                        </span>
+                      </button>
+                    ))}
+                    <button
+                      className="w-full text-left p-3 rounded-xl border hover:bg-slate-50 text-sm text-slate-500 transition-colors"
+                      style={{ borderColor: '#E8DDD4' }}
+                      onClick={() => { onConfirmSignup(confirmingSignup, 'confirmed', null); setConfirmingSignup(null); }}>
+                      Confirm without assigning a leg
+                    </button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           )}
 
           {/* Animals */}
@@ -976,6 +1033,46 @@ export default function TransfersTab({ rescueEmail }) {
     refresh();
   };
 
+  const handleConfirmSignup = async (signup, newStatus, assignToLeg) => {
+    // Update signup status
+    const { error } = await supabase
+      .from('transport_volunteer_signups')
+      .update({ status: newStatus, leg_id: assignToLeg?.id ?? signup.leg_id })
+      .eq('id', signup.id);
+    if (error) return toast.error(error.message);
+
+    // If confirming to a leg, auto-fill that leg's driver fields
+    if (newStatus === 'confirmed' && assignToLeg?.id) {
+      await supabase.from('transport_legs').update({
+        driver_name: signup.volunteer_name,
+        driver_email: signup.volunteer_email || '',
+        driver_phone: signup.volunteer_phone || '',
+      }).eq('id', assignToLeg.id);
+    }
+
+    // Send email notification
+    const run = runs.find(r => r.id === signup.run_id);
+    if (signup.volunteer_email) {
+      try {
+        await supabase.functions.invoke('send-transport-confirmation', {
+          body: {
+            volunteer_name: signup.volunteer_name,
+            volunteer_email: signup.volunteer_email,
+            run_name: run?.run_name || 'Transport Run',
+            transport_date: run?.transport_date || null,
+            leg: assignToLeg || null,
+            status: newStatus,
+          },
+        });
+      } catch (e) {
+        console.warn('Email notification failed:', e);
+      }
+    }
+
+    toast.success(newStatus === 'confirmed' ? 'Volunteer confirmed!' : 'Signup declined.');
+    refresh();
+  };
+
   const handleDeleteAnimal = async (animalId) => {
     const { error } = await supabase.from('transport_animals').delete().eq('id', animalId);
     if (error) return toast.error(error.message);
@@ -1054,6 +1151,7 @@ export default function TransfersTab({ rescueEmail }) {
               onEditAnimal={a => setEditingAnimal(a)}
               onDeleteAnimal={handleDeleteAnimal}
               onStatusChange={handleStatusChange}
+              onConfirmSignup={handleConfirmSignup}
               onRefresh={refresh}
             />
           ))}
