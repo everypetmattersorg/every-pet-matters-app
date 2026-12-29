@@ -74,8 +74,8 @@ export default function PetDashboard() {
       map[r.name.toLowerCase()] = {
         city: r.city || '',
         state: r.state || '',
-        lat: r.latitude || null,
-        lng: r.longitude || null,
+        lat: r.latitude ? parseFloat(r.latitude) : null,
+        lng: r.longitude ? parseFloat(r.longitude) : null,
       };
     }
     return map;

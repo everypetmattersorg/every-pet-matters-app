@@ -264,16 +264,32 @@ export default function PetFilters({ filters, onFilterChange, onMapFilterChange,
         </div>}
 
         <div className="flex items-end gap-2">
-          <Button
-            variant={onMapFilterChange && locating ? "outline" : "outline"}
-            size="sm"
-            onClick={handleNearMe}
-            disabled={locating}
-            className={`h-9 gap-1 rounded-lg text-xs text-[#af501d] ${onMapFilterChange ? "border-rose-300 hover:bg-rose-50" : ""}`}>
-            
-            {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{locating ? "Locating..." : "Near Me"}</span>
-          </Button>
+          {filters.userLat ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                onFilterChange({ ...filters, userLat: null, userLng: null, userCity: null, userState: null });
+                onMapFilterChange({ center: null, radiusMiles: 10, active: false });
+              }}
+              className="h-9 gap-1 rounded-lg text-xs bg-rose-50 text-rose-600 border-rose-300 hover:bg-rose-100">
+              <MapPin className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">
+                {filters.userCity ? `Near ${filters.userCity}` : 'Near Me'}
+              </span>
+              <span className="ml-0.5">×</span>
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleNearMe}
+              disabled={locating}
+              className="h-9 gap-1 rounded-lg text-xs text-[#af501d] border-rose-300 hover:bg-rose-50">
+              {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{locating ? 'Locating...' : 'Near Me'}</span>
+            </Button>
+          )}
         </div>
       </div>
 
