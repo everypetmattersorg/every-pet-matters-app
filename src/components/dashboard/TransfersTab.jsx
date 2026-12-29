@@ -216,6 +216,40 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
       : []
   );
   const [saving, setSaving] = useState(false);
+  const [showPetPicker, setShowPetPicker] = useState(false);
+  const [petSearch, setPetSearch] = useState('');
+
+  const { data: rescuePets = [] } = useQuery({
+    queryKey: ['rescue-pets-for-transport', rescueEmail],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('pets')
+        .select('id, name, species, breed, photo_url, contact_name, contact_email, contact_phone')
+        .eq('source', rescueEmail)
+        .order('name', { ascending: true })
+        .limit(200);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!rescueEmail,
+  });
+
+  const addFromRescuePet = (pet) => {
+    const alreadyAdded = animals.some(a => a.source_pet_id === pet.id);
+    if (alreadyAdded) { toast.error(`${pet.name} is already on this run`); return; }
+    setAnimals(as => [...as, {
+      ...BLANK_ANIMAL(),
+      pet_name: pet.name || '',
+      pet_species: pet.species || '',
+      pet_breed: pet.breed || '',
+      source_pet_id: pet.id,
+      photo_url: pet.photo_url || '',
+      foster_name: pet.contact_name || '',
+      foster_email: pet.contact_email || '',
+      foster_phone: pet.contact_phone || '',
+    }]);
+  };
+
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const setLeg = (i, k, v) => setLegs(ls => ls.map((l, idx) => idx === i ? { ...l, [k]: v } : l));
   const addLeg = () => setLegs(ls => [...ls, BLANK_LEG()]);
@@ -392,22 +426,92 @@ function RunForm({ run, existingLegs, existingAnimals, rescueEmail, onSaved, onC
 
           {/* Animals */}
           <div className="border-t pt-4 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <p className="font-semibold text-sm" style={{ color: '#0F3D1F' }}>
                 Animals {animals.length > 0 && <span className="text-slate-400 font-normal">({animals.length})</span>}
               </p>
-              <Button size="sm" variant="outline" onClick={addAnimal} className="gap-1 text-xs h-7">
-                <Plus className="w-3 h-3" /> Add Animal
-              </Button>
+              <div className="flex gap-2">
+                {rescuePets.length > 0 && (
+                  <Button size="sm" variant="outline" onClick={() => setShowPetPicker(true)} className="gap-1 text-xs h-7" style={{ borderColor: '#2B5242', color: '#2B5242' }}>
+                    <Plus className="w-3 h-3" /> From Your Rescue
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" onClick={addAnimal} className="gap-1 text-xs h-7">
+                  <Plus className="w-3 h-3" /> Add Manually
+                </Button>
+              </div>
             </div>
             {animals.length === 0 && (
-              <p className="text-xs text-slate-400">No animals added yet. Click "Add Animal" to get started.</p>
+              <p className="text-xs text-slate-400">No animals added yet. Choose from your rescue or add manually.</p>
+            )}
+
+            {/* Pet picker dialog */}
+            {showPetPicker && (
+              <Dialog open onOpenChange={() => { setShowPetPicker(false); setPetSearch(''); }}>
+                <DialogContent className="max-w-lg max-h-[80vh] flex flex-col">
+                  <DialogHeader>
+                    <DialogTitle>Choose Animals from Your Rescue</DialogTitle>
+                  </DialogHeader>
+                  <Input
+                    className="mt-1"
+                    placeholder="Search by name or breed…"
+                    value={petSearch}
+                    onChange={e => setPetSearch(e.target.value)}
+                  />
+                  <div className="overflow-y-auto flex-1 mt-2 space-y-2 pr-1">
+                    {rescuePets
+                      .filter(p => !petSearch || p.name?.toLowerCase().includes(petSearch.toLowerCase()) || p.breed?.toLowerCase().includes(petSearch.toLowerCase()))
+                      .map(pet => {
+                        const added = animals.some(a => a.source_pet_id === pet.id);
+                        return (
+                          <button
+                            key={pet.id}
+                            disabled={added}
+                            onClick={() => { addFromRescuePet(pet); }}
+                            className={`w-full flex items-center gap-3 p-3 rounded-xl border text-left transition-colors ${added ? 'opacity-40 cursor-not-allowed bg-slate-50' : 'hover:bg-green-50'}`}
+                            style={{ borderColor: '#E8DDD4' }}>
+                            {pet.photo_url
+                              ? <img src={pet.photo_url} alt={pet.name} className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                              : <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-xl shrink-0">🐾</div>
+                            }
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-sm truncate" style={{ color: '#0F3D1F' }}>{pet.name}</p>
+                              <p className="text-xs text-slate-400 truncate">{[pet.species, pet.breed].filter(Boolean).join(' · ')}</p>
+                            </div>
+                            {added
+                              ? <span className="text-xs text-slate-400 shrink-0">Added</span>
+                              : <span className="text-xs shrink-0" style={{ color: '#2B5242' }}>+ Add</span>
+                            }
+                          </button>
+                        );
+                      })}
+                  </div>
+                  <div className="pt-3 border-t">
+                    <Button variant="outline" className="w-full" onClick={() => { setShowPetPicker(false); setPetSearch(''); }}>Done</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
             )}
             {animals.map((animal, i) => (
               <div key={animal._key} className="border rounded-xl p-4 space-y-3 bg-slate-50">
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Animal {i + 1}</p>
-                  <button onClick={() => removeAnimal(i)} className="p-1 hover:bg-red-50 rounded">
+                <div className="flex items-center gap-3 mb-1">
+                  {animal.photo_url && (
+                    <img src={animal.photo_url} alt={animal.pet_name} className="w-10 h-10 rounded-lg object-cover shrink-0" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Animal {i + 1}</p>
+                    {animal.source_pet_id && (
+                      <a
+                        href={`/PetDetails?id=${animal.source_pet_id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs underline"
+                        style={{ color: '#2B5242' }}>
+                        View profile ↗
+                      </a>
+                    )}
+                  </div>
+                  <button onClick={() => removeAnimal(i)} className="p-1 hover:bg-red-50 rounded shrink-0">
                     <X className="w-3.5 h-3.5 text-red-400" />
                   </button>
                 </div>
