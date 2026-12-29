@@ -375,15 +375,20 @@ export default function PetDetails() {
               <CardContent className="p-6 space-y-4">
 
                 {contactName && (
-                  <div className="flex items-center gap-3">
+                  <Link
+                    to={contactEmail
+                      ? `${createPageUrl('RescueProfile')}?email=${encodeURIComponent(contactEmail)}`
+                      : `${createPageUrl('RescueProfile')}?name=${encodeURIComponent(contactName)}`}
+                    className="flex items-center gap-3 hover:bg-slate-50 rounded-xl p-1 -mx-1 transition-colors"
+                  >
                     <div className="p-2 bg-slate-100 rounded-lg">
                       <User className="w-5 h-5 text-slate-600" />
                     </div>
                     <div>
                       <p className="text-xs text-slate-400">Contact</p>
-                      <p className="font-semibold text-slate-800">{contactName}</p>
+                      <p className="font-semibold text-primary hover:underline">{contactName}</p>
                     </div>
-                  </div>
+                  </Link>
                 )}
 
                 {contactEmail && (
