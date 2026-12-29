@@ -60,16 +60,12 @@ export default function CloakedEmailManager({ userEmail }) {
   const handleReactivateEmail = async (emailId) => {
     try {
       setSwitching(emailId);
-      // Deactivate current active email
       if (cloakedEmail) {
-        await base44.asServiceRole.entities.CloakedEmail.update(cloakedEmail.id, {
-          is_active: false
-        });
+        const { error: e1 } = await supabase.from('cloaked_emails').update({ is_active: false }).eq('id', cloakedEmail.id);
+        if (e1) throw e1;
       }
-      // Activate selected email
-      await base44.asServiceRole.entities.CloakedEmail.update(emailId, {
-        is_active: true
-      });
+      const { error: e2 } = await supabase.from('cloaked_emails').update({ is_active: true }).eq('id', emailId);
+      if (e2) throw e2;
       await fetchCloakedEmails();
       toast.success('Switched to historical email!');
     } catch (error) {
