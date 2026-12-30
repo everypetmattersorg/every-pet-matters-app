@@ -1,0 +1,256 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const PRIORITY_URL = 'https://apps.pets.maricopa.gov/Priority/';
+const DETAIL_BASE = 'https://apps.pets.maricopa.gov/priority/Details/';
+const SOURCE = 'MCACC Priority';
+
+const supabase = createClient(
+  Deno.env.get('SUPABASE_URL')!,
+  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+);
+
+// --- HTML parsing helpers ---
+
+function extractText(html: string, selector: string): string {
+  // Extract text between tags matching a class or pattern
+  const match = html.match(new RegExp(`class="${selector}"[^>]*>([^<]*)<`));
+  return match ? match[1].trim() : '';
+}
+
+function parseListPage(html: string): Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string }> {
+  const pets: Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string }> = [];
+
+  // Match each dogCard anchor
+  const cardRegex = /<li[^>]*class="[^"]*dogCard[^"]*"[^>]*>([\s\S]*?)<\/li>/g;
+  let cardMatch;
+  while ((cardMatch = cardRegex.exec(html)) !== null) {
+    const card = cardMatch[1];
+
+    // Extract href
+    const hrefMatch = card.match(/href="([^"]+)"/);
+    const href = hrefMatch ? hrefMatch[1] : '';
+    if (!href) continue;
+
+    // Extract spans — get all span text values
+    const spanTexts: string[] = [];
+    const spanRegex = /<span[^>]*>([\s\S]*?)<\/span>/g;
+    let spanMatch;
+    while ((spanMatch = spanRegex.exec(card)) !== null) {
+      const text = spanMatch[1].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      if (text && !spanTexts.includes(text)) spanTexts.push(text);
+    }
+
+    // spanTexts pattern: [animalId, name, priorityType, age+sex (combined), age, sex, location, deadline]
+    const animalId = spanTexts[0] || '';
+    const name = spanTexts[1] || '';
+    const priorityType = spanTexts[2] || '';
+    const age = spanTexts[4] || '';
+    const sex = spanTexts[5] || '';
+    const location = spanTexts[6] || '';
+    const deadline = spanTexts[7] || '';
+
+    if (animalId && name) {
+      pets.push({ id: animalId, name, href, priorityType, age, sex, location, deadline });
+    }
+  }
+
+  return pets;
+}
+
+function parseDetailPage(html: string): {
+  breed: string; level: string; weight: string; intake_date: string;
+  deadline_date: string; memo: string; eval_comments: string; base64Image: string | null;
+} {
+  const getField = (label: string): string => {
+    const re = new RegExp(`>${label}<\\/[^>]+>\\s*<[^>]+>([^<]+)<`, 'i');
+    const m = html.match(re);
+    return m ? m[1].trim() : '';
+  };
+
+  const breed = getField('Breed');
+  const level = getField('Level');
+  const weight = getField('Weight');
+  const intake_date = getField('Intake Date');
+  const deadline_date = getField('Deadline Date');
+
+  // Extract memo section
+  let memo = '';
+  const memoMatch = html.match(/Memo[\s\S]*?<\/[^>]+>\s*([\s\S]*?)(?:Intake|Evaluation Comments)/i);
+  if (memoMatch) {
+    memo = memoMatch[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 2000);
+  }
+
+  // Extract evaluation comments
+  let eval_comments = '';
+  const evalMatch = html.match(/Evaluation Comments[^<]*<[^>]+>([\s\S]*?)(?:<\/section|<\/div>\s*<\/div>\s*<\/main)/i);
+  if (evalMatch) {
+    eval_comments = evalMatch[1].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 3000);
+  }
+
+  // Extract base64 image
+  let base64Image: string | null = null;
+  const imgMatch = html.match(/src="(data:image\/[^;]+;base64,[^"]+)"/);
+  if (imgMatch) {
+    base64Image = imgMatch[1];
+  }
+
+  return { breed, level, weight, intake_date, deadline_date, memo, eval_comments, base64Image };
+}
+
+async function uploadImage(animalId: string, base64Data: string): Promise<string | null> {
+  try {
+    // Parse data URL: data:image/jpeg;base64,/9j/...
+    const match = base64Data.match(/^data:([^;]+);base64,(.+)$/);
+    if (!match) return null;
+    const contentType = match[1];
+    const ext = contentType.split('/')[1] || 'jpg';
+    const binary = atob(match[2]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+    const path = `mcacc/${animalId}.${ext}`;
+    const { error } = await supabase.storage.from('uploads').upload(path, bytes, {
+      contentType,
+      upsert: true,
+    });
+    if (error) { console.error('image upload error:', error.message); return null; }
+
+    const { data } = supabase.storage.from('uploads').getPublicUrl(path);
+    return data.publicUrl;
+  } catch (err) {
+    console.error('uploadImage failed:', err);
+    return null;
+  }
+}
+
+async function fetchWithRetry(url: string, retries = 2): Promise<string> {
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EveryPetMatters/1.0)' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    } catch (err) {
+      if (i === retries) throw err;
+      await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+    }
+  }
+  return '';
+}
+
+async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ upserted: boolean; id: string; error?: string }> {
+  try {
+    const detailUrl = pet.href.startsWith('http') ? pet.href : DETAIL_BASE + pet.href.split('/').pop();
+    const detailHtml = await fetchWithRetry(detailUrl);
+    const detail = parseDetailPage(detailHtml);
+
+    // Upload image if present
+    let photo_url: string | null = null;
+    if (detail.base64Image) {
+      photo_url = await uploadImage(pet.id, detail.base64Image);
+    }
+
+    // Build notes summary
+    const notes = [
+      detail.deadline_date ? `⚠️ Deadline: ${detail.deadline_date}` : '',
+      pet.priorityType ? `Priority: ${pet.priorityType}` : '',
+      detail.level ? `Level: ${detail.level}` : '',
+      detail.memo ? `\nMemo:\n${detail.memo}` : '',
+      detail.eval_comments ? `\nEvaluation Notes:\n${detail.eval_comments.substring(0, 1000)}` : '',
+    ].filter(Boolean).join('\n');
+
+    const record: Record<string, unknown> = {
+      name: pet.name,
+      species: 'dog',
+      breed: detail.breed || null,
+      age: pet.age || null,
+      gender: pet.sex || null,
+      weight: detail.weight ? parseFloat(detail.weight) : null,
+      location: pet.location || null,
+      source: SOURCE,
+      source_id: pet.id,
+      url: detailUrl,
+      urgent: true,
+      rescue_needed: true,
+      notes,
+      description: notes,
+      adoption_status: 'available',
+      updated_date: new Date().toISOString(),
+    };
+    if (photo_url) record.photo_url = photo_url;
+
+    // Upsert by source_id + source
+    const { error } = await supabase
+      .from('pets')
+      .upsert(record, { onConflict: 'source,source_id', ignoreDuplicates: false });
+
+    if (error) return { upserted: false, id: pet.id, error: error.message };
+    return { upserted: true, id: pet.id };
+  } catch (err) {
+    return { upserted: false, id: pet.id, error: String(err) };
+  }
+}
+
+// Remove stale MCACC pets that are no longer on the priority list
+async function removeStale(currentIds: string[]): Promise<number> {
+  if (currentIds.length === 0) return 0;
+  const { data, error } = await supabase
+    .from('pets')
+    .select('id, source_id')
+    .eq('source', SOURCE);
+  if (error || !data) return 0;
+
+  const staleIds = data
+    .filter(p => !currentIds.includes(p.source_id))
+    .map(p => p.id);
+
+  if (staleIds.length === 0) return 0;
+
+  await supabase.from('pets').delete().in('id', staleIds);
+  return staleIds.length;
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'POST only' }), { status: 405 });
+  }
+
+  // Verify cron secret
+  const secret = Deno.env.get('CRON_SECRET');
+  if (secret) {
+    const auth = req.headers.get('authorization');
+    if (auth !== `Bearer ${secret}`) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
+    }
+  }
+
+  try {
+    console.log('sync-mcacc: fetching priority list...');
+    const listHtml = await fetchWithRetry(PRIORITY_URL);
+    const pets = parseListPage(listHtml);
+    console.log(`sync-mcacc: found ${pets.length} dogs`);
+
+    const results = [];
+    // Process in batches of 5 to avoid overwhelming the source
+    for (let i = 0; i < pets.length; i += 5) {
+      const batch = pets.slice(i, i + 5);
+      const batchResults = await Promise.all(batch.map(processDog));
+      results.push(...batchResults);
+      if (i + 5 < pets.length) await new Promise(r => setTimeout(r, 1000));
+    }
+
+    const removed = await removeStale(pets.map(p => p.id));
+    const upserted = results.filter(r => r.upserted).length;
+    const errors = results.filter(r => r.error);
+
+    console.log(`sync-mcacc: upserted=${upserted} removed=${removed} errors=${errors.length}`);
+    return new Response(JSON.stringify({ upserted, removed, errors, total: pets.length }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (err) {
+    console.error('sync-mcacc fatal:', err);
+    return new Response(JSON.stringify({ error: String(err) }), { status: 500 });
+  }
+});
