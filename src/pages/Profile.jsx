@@ -5,9 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, Loader2, Camera, User, Heart, Zap } from 'lucide-react';
+import { CheckCircle2, Loader2, Camera, User, Zap } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import DonationHistory from '@/components/donations/DonationHistory';
 import VolunteerActivitySection from '@/components/profile/VolunteerActivitySection';
 import UserTypeSelector, { USER_TYPES } from '@/components/profile/UserTypeSelector';
 import AdopterFields from '@/components/profile/AdopterFields';
@@ -115,10 +114,6 @@ export default function Profile() {
             <TabsTrigger value="volunteer" className="flex items-center gap-2">
               <Zap className="w-4 h-4" />
               <span>Volunteer</span>
-            </TabsTrigger>
-            <TabsTrigger value="donations" className="flex items-center gap-2">
-              <Heart className="w-4 h-4" />
-              <span>Donations</span>
             </TabsTrigger>
           </TabsList>
 
@@ -371,12 +366,6 @@ export default function Profile() {
             </div>
           </TabsContent>
 
-          <TabsContent value="donations">
-            <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/60 p-6 md:p-8">
-              <h2 className="text-2xl font-bold text-slate-800 mb-6">Your Donation History</h2>
-              <DonationHistory userEmail={user.email} />
-            </div>
-          </TabsContent>
         </Tabs>
       </div>
     </div>);
