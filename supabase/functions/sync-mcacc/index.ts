@@ -175,27 +175,30 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
 
     const record: Record<string, unknown> = {
       name: pet.name,
-      species: 'dog',
+      pet_type: 'dog',
       breed: detail.breed || null,
-      age: pet.age || null,
-      gender: pet.sex || null,
-      weight: detail.weight ? parseFloat(detail.weight) : null,
-      location: pet.location || null,
+      gender: pet.sex ? (pet.sex.toLowerCase() === 'male' ? 'male' : pet.sex.toLowerCase() === 'female' ? 'female' : 'unknown') : 'unknown',
+      weight_lbs: detail.weight ? parseFloat(detail.weight) : null,
+      description: notes,
+      rescue_name: 'MCACC Priority Placement',
+      rescue_email: 'animals@maricopa.gov',
+      rescue_phone: '602-506-7387',
+      rescue_website: 'https://www.maricopa.gov/1950/Animal-Care-Control',
+      rescue_city: pet.location || null,
+      rescue_state: 'AZ',
+      is_urgent: true,
+      urgency_reason: `${pet.priorityType || 'Priority Placement'}${detail.deadline_date ? ` — Deadline: ${detail.deadline_date}` : ''}`,
+      e_list_date: detail.deadline_date || null,
+      status: 'available',
       source: SOURCE,
       source_id: pet.id,
-      url: detailUrl,
-      urgent: true,
-      rescue_needed: true,
-      notes,
-      description: notes,
-      adoption_status: 'Available',
+      external_url: detailUrl,
       updated_date: new Date().toISOString(),
     };
     if (photo_url) record.photo_url = photo_url;
 
-    // Upsert by source_id + source
     const { error } = await supabase
-      .from('pets')
+      .from('adoptable_pets')
       .upsert(record, { onConflict: 'source,source_id', ignoreDuplicates: false });
 
     if (error) return { upserted: false, id: pet.id, error: error.message };
@@ -209,7 +212,7 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
 async function removeStale(currentIds: string[]): Promise<number> {
   if (currentIds.length === 0) return 0;
   const { data, error } = await supabase
-    .from('pets')
+    .from('adoptable_pets')
     .select('id, source_id')
     .eq('source', SOURCE);
   if (error || !data) return 0;
@@ -220,7 +223,7 @@ async function removeStale(currentIds: string[]): Promise<number> {
 
   if (staleIds.length === 0) return 0;
 
-  await supabase.from('pets').delete().in('id', staleIds);
+  await supabase.from('adoptable_pets').delete().in('id', staleIds);
   return staleIds.length;
 }
 
