@@ -257,8 +257,8 @@ export default function Resources() {
               {websites.map((w) => (
                 <div key={w.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col gap-3 hover:shadow-md transition-shadow">
                   <div className="flex items-start gap-3">
-                    {w.image_url ? (
-                      <img src={w.image_url} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-slate-100" />
+                    {w.photo_url ? (
+                      <img src={w.photo_url} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-slate-100" />
                     ) : (
                       <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                         <Globe className="w-5 h-5 text-primary" />

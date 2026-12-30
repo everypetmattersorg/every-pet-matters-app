@@ -106,6 +106,14 @@ export default function ResourceApprovalPanel() {
               {/* Expanded Details */}
               {expandedId === resource.id && (
                 <div className="border-t border-slate-200 p-4 bg-slate-50 space-y-3">
+                  {(resource.photo_url || resource.image_url) && (
+                    <img
+                      src={resource.photo_url || resource.image_url}
+                      alt={resource.title}
+                      className="w-full h-40 object-cover rounded-lg"
+                    />
+                  )}
+
                   {resource.summary && (
                     <div>
                       <p className="text-xs text-slate-500 font-medium mb-1">summary</p>
