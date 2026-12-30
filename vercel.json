@@ -9,6 +9,8 @@
     { "path": "/api/walks?cron=1", "schedule": "30 23 * * *" },
     { "path": "/api/cron-sync", "schedule": "30 23 * * *" },
     { "path": "/api/sync-mcacc", "schedule": "0 13 * * *" },
-    { "path": "/api/sync-mcacc", "schedule": "0 1 * * *" }
+    { "path": "/api/sync-mcacc", "schedule": "0 1 * * *" },
+    { "path": "/api/summarize-mcacc", "schedule": "10 13 * * *" },
+    { "path": "/api/summarize-mcacc", "schedule": "10 1 * * *" }
   ]
 }

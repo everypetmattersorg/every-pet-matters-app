@@ -10,6 +10,7 @@ import AddAdoptablePetForm from "./AddAdoptablePetForm";
 import PetSocialCaption from "./PetSocialCaption";
 import SharePetModal from "./SharePetModal";
 import AnimalId from "./AnimalId";
+import ShelterSummary from "./ShelterSummary";
 
 // ── Media gallery ─────────────────────────────────────────────────────────────
 // media items: { type: 'photo'|'video', src }
@@ -301,7 +302,8 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
           )}
 
           {/* Description */}
-          {pet.description && (
+          {pet.notes_summary && <ShelterSummary pet={pet} />}
+          {pet.description && !pet.notes_summary && (
             <div>
               <div className="flex items-center gap-3 mb-3">
                 <div style={{ width: 4, height: 24, background: '#b1511d', borderRadius: 2, flexShrink: 0 }} />

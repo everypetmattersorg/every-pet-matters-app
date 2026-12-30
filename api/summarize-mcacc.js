@@ -9,7 +9,7 @@ export const config = { maxDuration: 300 };
 const SOURCE = 'MCACC Priority';
 const DETAIL_PREFIX = 'https://apps.pets.maricopa.gov/priority/Details/';
 const MODEL = process.env.MCACC_SUMMARY_MODEL || 'claude-haiku-5-5';
-const CONCURRENCY = 4;
+const CONCURRENCY = 8;
 
 async function isAllowed(req, db, dryRun) {
   // Preview deployments never save, so they can be tried without a login

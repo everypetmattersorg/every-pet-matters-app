@@ -51,7 +51,14 @@ export default function ShelterConnectionsManager() {
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || 'Sync failed');
-      toast.success(`MCACC sync complete: ${result.upserted ?? 0} dogs updated, ${result.removed ?? 0} removed`);
+      toast.success(`MCACC sync complete: ${result.upserted ?? 0} dogs updated, ${result.removed ?? 0} removed. Writing summaries, this can take a few minutes...`);
+      const sumRes = await fetch('/api/summarize-mcacc', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${session?.access_token}` },
+      });
+      if (!sumRes.ok) throw new Error('dogs synced, but the summaries could not be written');
+      const sums = await sumRes.json();
+      toast.success(`Summaries: ${sums.updated} written, ${sums.unchanged} unchanged${sums.errors.length ? `, ${sums.errors.length} failed` : ''}`);
     } catch (err) {
       toast.error(`MCACC sync failed: ${err.message}`);
     } finally {

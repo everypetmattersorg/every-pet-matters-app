@@ -192,9 +192,9 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
                 className="flex-1 text-white text-xs h-8 font-bold rounded-full"
                 style={{ background: '#0F3D1F' }}
               >
-                <a href={MCACC_APPLY_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                <a href={pet.foster_status === 'not_allowed' ? pet.external_url : MCACC_APPLY_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
                   <ClipboardList className="w-3 h-3 mr-1" />
-                  apply to foster
+                  {pet.foster_status === 'not_allowed' ? 'needs rescue partner' : 'apply to foster'}
                 </a>
               </Button>
             ) : rescueAcceptsApplications ? (

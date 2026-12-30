@@ -76,6 +76,7 @@ Rules:
 - Translate shelter shorthand into plain words. PUFA = pick up for adoption. NHO / New Hope = the shelter's rescue partner program. If you do not know an abbreviation, leave it out.
 - Leave out vaccine serial numbers, anesthesia readings, drug doses and routine procedure detail.
 - Leave out names or initials of people, addresses, cross streets and phone numbers.
+- Say "he" for Male or Neutered and "she" for Female or Spayed.
 - Plain, warm, direct sentences. No hype, no emojis, no markdown.
 - Be brief: at most 40 words per prose field, 70 for "safety". Group repeated incidents instead of listing each one ("snapped at the leash several times, most recently 12/26"). Say something is unknown once, not as a list of everything missing.
 - Do not repeat the breed, weight, age or deadline; the page shows them separately.
@@ -96,7 +97,7 @@ Return only a JSON object with exactly these keys:
  "foster": "not_allowed" | "allowed" | "unknown" ("not_allowed" only if the latest notes explicitly say this dog is not suitable for foster or PUFA; needing a New Hope rescue partner is not enough by itself, because partners also use foster homes),
  "evidence": { "kids": string, "dogs": string, "cats": string, "energy": string, "foster": string }
 }
-Set kids, dogs or cats to "yes" only if the notes describe a good interaction with them or say so directly, and nothing in the notes contradicts it.
+Set dogs or cats to "yes" only if an owner or staff say the dog gets along with them, or the notes describe living with them or several good interactions. One brief meeting is "unknown". Anything contradicting it also makes it "unknown". Set any of the three to "no" if the notes say to avoid them or describe aggression toward them.
 Each evidence value is an exact word-for-word quote from the notes, at least 3 characters, or "" when the answer is "unknown".
 
 Dog: ${name}
@@ -132,7 +133,8 @@ export function parseSummary(modelText, detail) {
   return {
     summary: Object.fromEntries(PROSE.map((k) => [k, raw[k].trim()])),
     flags: {
-      good_with_kids: yesNo('kids'),
+      // Never badge a priority dog as good with kids from notes alone; the summary covers it in words
+      good_with_kids: yesNo('kids') === false ? false : null,
       good_with_dogs: yesNo('dogs'),
       good_with_cats: yesNo('cats'),
       energy_level: flag('energy', ['low', 'medium', 'high']),

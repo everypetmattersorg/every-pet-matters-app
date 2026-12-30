@@ -109,7 +109,7 @@ function parseDetailPage(html: string): {
   deadline_date: string; memo: string; eval_comments: string; base64Image: string | null;
 } {
   const getField = (label: string): string => {
-    const re = new RegExp(`>${label}<\\/[^>]+>\\s*<[^>]+>([^<]+)<`, 'i');
+    const re = new RegExp(`>\\s*${label}\\s*<span[^>]*>([^<]+)<`, 'i');
     const m = html.match(re);
     return m ? m[1].trim() : '';
   };
@@ -221,7 +221,6 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
       breed: detail.breed || null,
       gender: toGender(pet.sex),
       weight_lbs: detail.weight ? parseFloat(detail.weight) : null,
-      description: notes,
       rescue_name: 'MCACC Priority Placement',
       rescue_email: 'animals@maricopa.gov',
       rescue_phone: '602-506-7387',
@@ -244,6 +243,14 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
       .upsert(record, { onConflict: 'source,source_id', ignoreDuplicates: false });
 
     if (error) return { upserted: false, id: pet.id, error: error.message };
+
+    // Raw notes are only a stand-in until /api/summarize-mcacc writes the summary
+    await supabase
+      .from('adoptable_pets')
+      .update({ description: notes })
+      .eq('source', SOURCE)
+      .eq('source_id', pet.id)
+      .is('notes_hash', null);
     return { upserted: true, id: pet.id };
   } catch (err) {
     return { upserted: false, id: pet.id, error: String(err) };

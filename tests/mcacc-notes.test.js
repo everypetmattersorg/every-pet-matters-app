@@ -22,6 +22,10 @@ test('keeps quoted flags and drops ones the notes do not support', () => {
   assert.equal(r.flags.good_with_kids, null);
   assert.deepEqual(r.dropped, ['energy']);
 });
+test('never marks a dog good with kids', () => {
+  const r = parseSummary(reply({ kids: 'yes', evidence: { kids: 'NO AGGRESSION', dogs: '', energy: '', foster: '' } }), parseDetail(html));
+  assert.equal(r.flags.good_with_kids, null);
+});
 test('rejects a reply with a missing section', () => {
   assert.throws(() => parseSummary(reply({ safety: '' }), parseDetail(html)), /safety/);
 });
