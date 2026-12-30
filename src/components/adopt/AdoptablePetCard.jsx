@@ -9,6 +9,11 @@ import { base44 } from "@/api/supabaseClient";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import AdoptionApplicationForm from "@/components/adoption/AdoptionApplicationForm";
+import AnimalId from "./AnimalId";
+
+// Dogs on the MCACC priority list are placed through The Crazy Dog People, not our in-app form
+const MCACC_SOURCE = 'MCACC Priority';
+const MCACC_APPLY_URL = 'https://dogfoster.org/';
 
 export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleCompare, shelterLocMap, rescue }) {
   const [showShareMenu, setShowShareMenu] = useState(false);
@@ -137,7 +142,7 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
         <CardContent className="p-4 flex-1 flex flex-col">
           {/* Name + location row */}
           <div className="flex items-start justify-between gap-2 mb-1">
-            <h3 className="font-black text-base" style={{ color: '#0F3D1F', letterSpacing: '-0.01em' }}>{pet.name}</h3>
+            <h3 className="font-black text-base" style={{ color: '#0F3D1F', letterSpacing: '-0.01em' }}>{pet.name}<AnimalId pet={pet} /></h3>
             {pet.stipend_available && (
               <span className="shrink-0 text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: '#fce8dd', color: '#712B13' }}>stipend</span>
             )}
@@ -181,7 +186,18 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
 
           {/* Actions */}
           <div className="flex gap-2 mt-auto pt-3 border-t relative" style={{ borderColor: '#f0ece8' }}>
-            {rescueAcceptsApplications ? (
+            {pet.source === MCACC_SOURCE ? (
+              <Button
+                asChild
+                className="flex-1 text-white text-xs h-8 font-bold rounded-full"
+                style={{ background: '#0F3D1F' }}
+              >
+                <a href={MCACC_APPLY_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                  <ClipboardList className="w-3 h-3 mr-1" />
+                  apply to foster
+                </a>
+              </Button>
+            ) : rescueAcceptsApplications ? (
               <Button
                 className="flex-1 text-white text-xs h-8 font-bold rounded-full"
                 style={{ background: '#0F3D1F' }}

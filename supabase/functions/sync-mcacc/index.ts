@@ -15,6 +15,7 @@ const PRIORITY_SUBMISSION = JSON.stringify({
 });
 const DETAIL_BASE = 'https://apps.pets.maricopa.gov/priority/Details/';
 const SOURCE = 'MCACC Priority';
+const MAX_PAGES = 10;
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -29,8 +30,31 @@ function extractText(html: string, selector: string): string {
   return match ? match[1].trim() : '';
 }
 
-function parseListPage(html: string): Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string; base64Image: string | null }> {
-  const pets: Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string; base64Image: string | null }> = [];
+// The shelter page HTML-encodes characters inside attributes (e.g. "+" becomes "&#x2B;")
+function decodeNumericEntities(s: string): string {
+  return s
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+}
+
+// Convert the shelter's MM/DD/YY (or MM/DD/YYYY) dates to YYYY-MM-DD
+function toIsoDate(s: string): string | null {
+  const m = s.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if (!m) return null;
+  const year = m[3].length === 2 ? `20${m[3]}` : m[3];
+  return `${year}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+}
+
+// The shelter lists fixed dogs as "Neutered" / "Spayed" instead of "Male" / "Female"
+function toGender(sex: string): string {
+  const s = sex.trim().toLowerCase();
+  if (s === 'male' || s === 'neutered') return 'male';
+  if (s === 'female' || s === 'spayed') return 'female';
+  return 'unknown';
+}
+
+function parseListPage(html: string): Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string; placementStatus: string; base64Image: string | null }> {
+  const pets: Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string; placementStatus: string; base64Image: string | null }> = [];
 
   // Extract all base64 images up front (indexed by order) — avoids huge strings inside per-card regex
   const allImages: string[] = [];
@@ -62,13 +86,17 @@ function parseListPage(html: string): Array<{ id: string; name: string; href: st
     const animalId = spanTexts[0] || '';
     const name = spanTexts[1] || '';
     const priorityType = spanTexts[2] || '';
-    const age = spanTexts[4] || '';
-    const sex = spanTexts[5] || '';
-    const location = spanTexts[6] || '';
-    const deadline = spanTexts[7] || '';
+    const age = spanTexts[3] || '';
+    const sex = spanTexts[4] || '';
+    const location = spanTexts[5] || '';
+    const deadline = spanTexts[6] || '';
+
+    // Overlay on the photo: "Adopted", "Transferred", "Foster Pending"... Empty when still available
+    const statusMatch = card.match(/<p[^>]*class="[^"]*centeredText[^"]*"[^>]*>([^<]*)<\/p>/);
+    const placementStatus = statusMatch ? statusMatch[1].trim() : '';
 
     if (animalId && name) {
-      pets.push({ id: animalId, name, href, priorityType, age, sex, location, deadline, base64Image: allImages[cardIndex] || null });
+      pets.push({ id: animalId, name, href, priorityType, age, sex, location, deadline, placementStatus, base64Image: allImages[cardIndex] || null });
       cardIndex++;
     }
   }
@@ -131,7 +159,7 @@ async function uploadImage(animalId: string, base64Data: string): Promise<string
       return supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl;
     }
 
-    const b64 = base64Data.substring(comma + 1).replace(/\s/g, '');
+    const b64 = decodeNumericEntities(base64Data.substring(comma + 1)).replace(/\s/g, '');
     // Decode base64 to bytes
     const binaryStr = atob(b64);
     const bytes = new Uint8Array(binaryStr.length);
@@ -169,6 +197,7 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
     const detailUrl = pet.href.startsWith('http') ? pet.href : DETAIL_BASE + pet.href.split('/').pop();
     const detailHtml = await fetchWithRetry(detailUrl);
     const detail = parseDetailPage(detailHtml);
+    const deadline = detail.deadline_date || pet.deadline;
 
     // Upload image — prefer list-page thumbnail (already fetched), fall back to detail page
     let photo_url: string | null = null;
@@ -179,7 +208,7 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
 
     // Build notes summary
     const notes = [
-      detail.deadline_date ? `⚠️ Deadline: ${detail.deadline_date}` : '',
+      deadline ? `⚠️ Deadline: ${deadline}` : '',
       pet.priorityType ? `Priority: ${pet.priorityType}` : '',
       detail.level ? `Level: ${detail.level}` : '',
       detail.memo ? `\nMemo:\n${detail.memo}` : '',
@@ -190,7 +219,7 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
       name: pet.name,
       pet_type: 'dog',
       breed: detail.breed || null,
-      gender: pet.sex ? (pet.sex.toLowerCase() === 'male' ? 'male' : pet.sex.toLowerCase() === 'female' ? 'female' : 'unknown') : 'unknown',
+      gender: toGender(pet.sex),
       weight_lbs: detail.weight ? parseFloat(detail.weight) : null,
       description: notes,
       rescue_name: 'MCACC Priority Placement',
@@ -200,8 +229,8 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
       rescue_city: pet.location || null,
       rescue_state: 'AZ',
       is_urgent: true,
-      urgency_reason: `${pet.priorityType || 'Priority Placement'}${detail.deadline_date ? ` — Deadline: ${detail.deadline_date}` : ''}`,
-      e_list_date: detail.deadline_date || null,
+      urgency_reason: `${pet.priorityType || 'Priority Placement'}${deadline ? ` — Deadline: ${deadline}` : ''}`,
+      e_list_date: toIsoDate(deadline),
       status: 'available',
       source: SOURCE,
       source_id: pet.id,
@@ -265,14 +294,23 @@ Deno.serve(async (req) => {
 
   try {
     console.log('sync-mcacc: fetching priority list...');
-    const params = new URLSearchParams({
-      submissionObj: PRIORITY_SUBMISSION,
-      pageNumber: '0',
-      env: 'https://apps.pets.maricopa.gov/priority/',
-    });
-    const listHtml = await fetchWithRetry(`${PRIORITY_API_URL}?${params}`);
-    const pets = parseListPage(listHtml);
-    console.log(`sync-mcacc: found ${pets.length} dogs`);
+    // Read every page of the list; a page with no dogs marks the end
+    const listed: ReturnType<typeof parseListPage> = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const params = new URLSearchParams({
+        submissionObj: PRIORITY_SUBMISSION,
+        pageNumber: String(page),
+        env: 'https://apps.pets.maricopa.gov/priority/',
+      });
+      const pagePets = parseListPage(await fetchWithRetry(`${PRIORITY_API_URL}?${params}`));
+      if (pagePets.length === 0) break;
+      listed.push(...pagePets);
+    }
+
+    // Only keep dogs still available. Dropped dogs are removed below by removeStale,
+    // and come back on a later sync if the shelter clears the label.
+    const pets = listed.filter(p => !p.placementStatus);
+    console.log(`sync-mcacc: found ${listed.length} dogs, ${pets.length} available`);
 
     // Safety guard: if scrape returns 0, treat as a fetch failure — don't wipe existing records
     if (pets.length === 0) {

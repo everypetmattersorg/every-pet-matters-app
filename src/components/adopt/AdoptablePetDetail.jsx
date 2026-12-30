@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import AddAdoptablePetForm from "./AddAdoptablePetForm";
 import PetSocialCaption from "./PetSocialCaption";
 import SharePetModal from "./SharePetModal";
+import AnimalId from "./AnimalId";
 
 // ── Media gallery ─────────────────────────────────────────────────────────────
 // media items: { type: 'photo'|'video', src }
@@ -248,7 +249,7 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
           <div>
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
-                <h2 className="text-3xl font-black" style={{ color: '#0F3D1F', letterSpacing: '-0.03em' }}>{pet.name}</h2>
+                <h2 className="text-3xl font-black" style={{ color: '#0F3D1F', letterSpacing: '-0.03em' }}>{pet.name}<AnimalId pet={pet} /></h2>
                 {shelterLocation && (
                   <p className="text-sm flex items-center gap-1 mt-1 font-medium" style={{ color: '#b1511d' }}>
                     <span style={{ display: 'inline-block', width: 12, height: 12 }}>📍</span>{shelterLocation}
