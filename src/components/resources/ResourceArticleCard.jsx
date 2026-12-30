@@ -1,12 +1,16 @@
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Calendar } from "lucide-react";
+import { BookOpen, Calendar, Pencil, Trash2 } from "lucide-react";
 
-export default function ResourceArticleCard({ resource, onClick }) {
+export default function ResourceArticleCard({ resource, onClick, onEdit, onDelete }) {
   return (
-    <div
-      onClick={onClick}
-      className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer"
-    >
+    <div className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-md hover:-translate-y-0.5 transition-all relative">
+      {(onEdit || onDelete) && (
+        <div className="absolute top-2 right-2 flex gap-1 z-10">
+          {onEdit && <button onClick={e => { e.stopPropagation(); onEdit(); }} className="p-1.5 bg-white/90 rounded-lg shadow-sm hover:bg-slate-100 text-slate-500"><Pencil className="w-3.5 h-3.5" /></button>}
+          {onDelete && <button onClick={e => { e.stopPropagation(); onDelete(); }} className="p-1.5 bg-white/90 rounded-lg shadow-sm hover:bg-red-50 text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>}
+        </div>
+      )}
+      <div onClick={onClick} className="cursor-pointer">
       {resource.photo_url ? (
         <img src={resource.photo_url} alt={resource.title} className="w-full h-44 object-cover" />
       ) : (
@@ -29,6 +33,7 @@ export default function ResourceArticleCard({ resource, onClick }) {
           <span>{new Date(resource.created_date).toLocaleDateString()}</span>
           {resource.author_name && <span>· {resource.author_name}</span>}
         </div>
+      </div>
       </div>
     </div>
   );

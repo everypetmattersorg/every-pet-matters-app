@@ -3,7 +3,7 @@ import { HERO_COLORS } from "@/lib/heroConfig";
 import { base44 } from '@/api/supabaseClient';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, BookOpen, Building2, MapPin, Loader2, LayoutGrid, Map, Users, ExternalLink, CheckCircle2, Globe } from "lucide-react";
+import { PlusCircle, BookOpen, Building2, MapPin, Loader2, LayoutGrid, Map, Users, ExternalLink, CheckCircle2, Globe, Pencil, Trash2 } from "lucide-react";
 import ResourceApprovalPanel from "@/components/admin/ResourceApprovalPanel";
 import ResourceArticleCard from "@/components/resources/ResourceArticleCard";
 import OrgCard from "@/components/resources/OrgCard";
@@ -23,6 +23,7 @@ export default function Resources() {
   const [loadingUser, setLoadingUser] = useState(true);
   const [tab, setTab] = useState("articles");
   const [showForm, setShowForm] = useState(false);
+  const [editingResource, setEditingResource] = useState(null);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [orgView, setOrgView] = useState("list"); // "list" | "map"
   const [locationFilter, setLocationFilter] = useState("all"); // "all" | "everywhere" | "local"
@@ -33,6 +34,14 @@ export default function Resources() {
   useEffect(() => {
     base44.auth.me().then(setUser).catch(() => {}).finally(() => setLoadingUser(false));
   }, []);
+
+  const canManage = (r) => user?.role === 'admin' || r.submitted_by_email === user?.email;
+
+  const handleDelete = async (r) => {
+    if (!confirm(`Delete "${r.title}"? This cannot be undone.`)) return;
+    await base44.entities.Resource.delete(r.id);
+    queryClient.invalidateQueries({ queryKey: ["resources"] });
+  };
 
   const { data: resources = [], isLoading } = useQuery({
     queryKey: ["resources"],
@@ -192,7 +201,9 @@ export default function Resources() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {articles.map((r) =>
-          <ResourceArticleCard key={r.id} resource={r} onClick={() => setSelectedArticle(r)} />
+          <ResourceArticleCard key={r.id} resource={r} onClick={() => setSelectedArticle(r)}
+            onEdit={canManage(r) ? () => setEditingResource(r) : undefined}
+            onDelete={canManage(r) ? () => handleDelete(r) : undefined} />
           )}
             </div> :
 
@@ -234,12 +245,20 @@ export default function Resources() {
                         {g.tags.map((tag) => <span key={tag} className="text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">{tag}</span>)}
                       </div>
                     )}
-                    {g.group_url && (
-                      <a href={g.group_url} target="_blank" rel="noopener noreferrer"
-                        className="mt-auto inline-flex items-center gap-1.5 text-xs font-medium text-white px-3 py-1.5 rounded-lg" style={{ backgroundColor: '#b1511d' }}>
-                        <ExternalLink className="w-3.5 h-3.5" /> join group
-                      </a>
-                    )}
+                    <div className="mt-auto flex items-center gap-2">
+                      {g.group_url && (
+                        <a href={g.group_url} target="_blank" rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-white px-3 py-1.5 rounded-lg" style={{ backgroundColor: '#b1511d' }}>
+                          <ExternalLink className="w-3.5 h-3.5" /> join group
+                        </a>
+                      )}
+                      {canManage(g) && (
+                        <>
+                          <button onClick={() => setEditingResource(g)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><Pencil className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => handleDelete(g)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -277,12 +296,20 @@ export default function Resources() {
                       {w.tags.map((tag) => <span key={tag} className="text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">{tag}</span>)}
                     </div>
                   )}
-                  {w.url && (
-                    <a href={w.url} target="_blank" rel="noopener noreferrer"
-                      className="mt-auto inline-flex items-center gap-1.5 text-xs font-medium text-white px-3 py-1.5 rounded-lg" style={{ backgroundColor: '#b1511d' }}>
-                      <ExternalLink className="w-3.5 h-3.5" /> visit site
-                    </a>
-                  )}
+                  <div className="mt-auto flex items-center gap-2">
+                    {w.url && (
+                      <a href={w.url} target="_blank" rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-white px-3 py-1.5 rounded-lg" style={{ backgroundColor: '#b1511d' }}>
+                        <ExternalLink className="w-3.5 h-3.5" /> visit site
+                      </a>
+                    )}
+                    {canManage(w) && (
+                      <>
+                        <button onClick={() => setEditingResource(w)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><Pencil className="w-3.5 h-3.5" /></button>
+                        <button onClick={() => handleDelete(w)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -346,6 +373,17 @@ export default function Resources() {
       {selectedArticle &&
       <ArticleModal resource={selectedArticle} onClose={() => setSelectedArticle(null)} />
       }
+
+      {editingResource && (
+        <ResourceForm
+          existing={editingResource}
+          onSaved={() => {
+            queryClient.invalidateQueries({ queryKey: ["resources"] });
+            setEditingResource(null);
+          }}
+          onClose={() => setEditingResource(null)}
+        />
+      )}
     </div>);
 
 }

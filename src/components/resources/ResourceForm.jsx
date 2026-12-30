@@ -13,31 +13,18 @@ const ORG_SERVICE_OPTIONS = [
   "Housing assistance", "Emergency boarding", "Spay/neuter assistance", "Microchipping", "Other"
 ];
 
-export default function ResourceForm({ onSaved, onClose }) {
-  const [form, setForm] = useState({
-    category: "article",
-    title: "",
-    summary: "",
-    content: "",
-    tags: "",
-    photo_url: "",
-    author_name: "",
-    location: "everywhere",
-    local_city: "",
-    local_state: "",
-    org_name: "",
-    org_address: "",
-    org_city: "",
-    org_state: "",
-    org_phone: "",
-    org_website: "",
-    org_services: [],
-    group_platform: "",
-    group_url: "",
-    url: "",
-    image_url: "",
-    is_published: true,
-  });
+export default function ResourceForm({ onSaved, onClose, existing }) {
+  const blank = {
+    category: "article", title: "", summary: "", content: "", tags: "",
+    photo_url: "", author_name: "", location: "everywhere", local_city: "",
+    local_state: "", org_name: "", org_address: "", org_city: "", org_state: "",
+    org_phone: "", org_website: "", org_services: [], group_platform: "",
+    group_url: "", url: "", image_url: "", is_published: true,
+  };
+  const [form, setForm] = useState(() => existing
+    ? { ...blank, ...existing, tags: Array.isArray(existing.tags) ? existing.tags.join(", ") : (existing.tags || "") }
+    : blank
+  );
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [user, setUser] = useState(null);
@@ -70,11 +57,15 @@ export default function ResourceForm({ onSaved, onClose }) {
       const data = {
         ...form,
         tags: form.tags ? form.tags.split(",").map(t => t.trim()).filter(Boolean) : [],
-        status: "pending",
-        submitted_by_email: user?.email,
-        submitted_by_name: user?.full_name || user?.email?.split("@")[0],
       };
-      await base44.entities.Resource.create(data);
+      if (existing) {
+        await base44.entities.Resource.update(existing.id, data);
+      } else {
+        data.status = "pending";
+        data.submitted_by_email = user?.email;
+        data.submitted_by_name = user?.full_name || user?.email?.split("@")[0];
+        await base44.entities.Resource.create(data);
+      }
       onSaved();
     } catch (err) {
       console.error("Failed to save resource:", err?.message || err);
@@ -88,7 +79,7 @@ export default function ResourceForm({ onSaved, onClose }) {
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h2 className="text-lg font-semibold text-slate-800">Add Resource</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{existing ? "Edit Resource" : "Add Resource"}</h2>
           <button onClick={onClose} className="p-1.5 hover:bg-slate-100 rounded-lg"><X className="w-5 h-5" /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
@@ -265,7 +256,7 @@ export default function ResourceForm({ onSaved, onClose }) {
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={saving} style={{ backgroundColor: '#b1511d' }} className="hover:opacity-90">
               {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Save Resource
+              {existing ? "Save Changes" : "Save Resource"}
             </Button>
           </div>
         </form>
