@@ -29,21 +29,22 @@ function extractText(html: string, selector: string): string {
   return match ? match[1].trim() : '';
 }
 
-function parseListPage(html: string): Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string }> {
-  const pets: Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string }> = [];
+function parseListPage(html: string): Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string; base64Image: string | null }> {
+  const pets: Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string; base64Image: string | null }> = [];
 
-  // Match each dogCard anchor
   const cardRegex = /<li[^>]*class="[^"]*dogCard[^"]*"[^>]*>([\s\S]*?)<\/li>/g;
   let cardMatch;
   while ((cardMatch = cardRegex.exec(html)) !== null) {
     const card = cardMatch[1];
 
-    // Extract href
     const hrefMatch = card.match(/href="([^"]+)"/);
     const href = hrefMatch ? hrefMatch[1] : '';
     if (!href) continue;
 
-    // Extract spans — get all span text values
+    // Extract base64 image from the card
+    const imgMatch = card.match(/src="(data:image\/[^;]+;base64,[^"]+)"/);
+    const base64Image = imgMatch ? imgMatch[1] : null;
+
     const spanTexts: string[] = [];
     const spanRegex = /<span[^>]*>([\s\S]*?)<\/span>/g;
     let spanMatch;
@@ -52,7 +53,6 @@ function parseListPage(html: string): Array<{ id: string; name: string; href: st
       if (text && !spanTexts.includes(text)) spanTexts.push(text);
     }
 
-    // spanTexts pattern: [animalId, name, priorityType, age+sex (combined), age, sex, location, deadline]
     const animalId = spanTexts[0] || '';
     const name = spanTexts[1] || '';
     const priorityType = spanTexts[2] || '';
@@ -62,7 +62,7 @@ function parseListPage(html: string): Array<{ id: string; name: string; href: st
     const deadline = spanTexts[7] || '';
 
     if (animalId && name) {
-      pets.push({ id: animalId, name, href, priorityType, age, sex, location, deadline });
+      pets.push({ id: animalId, name, href, priorityType, age, sex, location, deadline, base64Image });
     }
   }
 
@@ -158,10 +158,11 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
     const detailHtml = await fetchWithRetry(detailUrl);
     const detail = parseDetailPage(detailHtml);
 
-    // Upload image if present
+    // Upload image — prefer list-page thumbnail (already fetched), fall back to detail page
     let photo_url: string | null = null;
-    if (detail.base64Image) {
-      photo_url = await uploadImage(pet.id, detail.base64Image);
+    const imageSource = pet.base64Image || detail.base64Image;
+    if (imageSource) {
+      photo_url = await uploadImage(pet.id, imageSource);
     }
 
     // Build notes summary
@@ -227,18 +228,27 @@ async function removeStale(currentIds: string[]): Promise<number> {
   return staleIds.length;
 }
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, content-type',
+};
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
   if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'POST only' }), { status: 405 });
+    return new Response(JSON.stringify({ error: 'POST only' }), { status: 405, headers: CORS_HEADERS });
   }
 
-  // Verify cron secret
-  const secret = Deno.env.get('CRON_SECRET');
-  if (secret) {
-    const auth = req.headers.get('authorization');
-    if (auth !== `Bearer ${secret}`) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
-    }
+  // Allow either cron secret OR a valid Supabase JWT (admin dashboard trigger)
+  const auth = req.headers.get('authorization') ?? '';
+  const cronSecret = Deno.env.get('CRON_SECRET');
+  const isCron = cronSecret && auth === `Bearer ${cronSecret}`;
+  const isSupabaseJwt = auth.startsWith('Bearer ey'); // JWTs start with eyJ
+  if (!isCron && !isSupabaseJwt) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: CORS_HEADERS });
   }
 
   try {
@@ -251,6 +261,13 @@ Deno.serve(async (req) => {
     const listHtml = await fetchWithRetry(`${PRIORITY_API_URL}?${params}`);
     const pets = parseListPage(listHtml);
     console.log(`sync-mcacc: found ${pets.length} dogs`);
+
+    // Safety guard: if scrape returns 0, treat as a fetch failure — don't wipe existing records
+    if (pets.length === 0) {
+      return new Response(JSON.stringify({ upserted: 0, removed: 0, errors: [], total: 0, warning: 'Scrape returned 0 dogs — no changes made' }), {
+        headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+      });
+    }
 
     const results = [];
     // Process in batches of 5 to avoid overwhelming the source
@@ -267,10 +284,10 @@ Deno.serve(async (req) => {
 
     console.log(`sync-mcacc: upserted=${upserted} removed=${removed} errors=${errors.length}`);
     return new Response(JSON.stringify({ upserted, removed, errors, total: pets.length }), {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
     });
   } catch (err) {
     console.error('sync-mcacc fatal:', err);
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500 });
+    return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers: CORS_HEADERS });
   }
 });

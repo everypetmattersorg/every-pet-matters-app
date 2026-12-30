@@ -3,8 +3,9 @@ import { HERO_COLORS } from "@/lib/heroConfig";
 import { base44 } from '@/api/supabaseClient';
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { AlertCircle, Search, Calendar } from "lucide-react";
+import { Search, Calendar } from "lucide-react";
 import AdoptablePetCard from "@/components/adopt/AdoptablePetCard";
+import AdoptablePetDetail from "@/components/adopt/AdoptablePetDetail";
 import { Skeleton } from "@/components/ui/skeleton";
 import AdoptablePetFilters from "@/components/adopt/AdoptablePetFilters";
 import { format, differenceInDays, isPast, isToday, parseISO } from "date-fns";
@@ -18,6 +19,7 @@ const DEFAULT_FILTERS = {
 export default function Urgent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [selectedPet, setSelectedPet] = useState(null);
 
   const { data: urgentPets = [], isLoading } = useQuery({
     queryKey: ["urgent-pets"],
@@ -142,19 +144,15 @@ export default function Urgent() {
               const eListBadge = getEListBadge(pet.e_list_date);
               return (
                 <div key={pet.id} className="relative">
-                  <div className="absolute -top-3 -left-1 z-10 flex flex-col gap-1 items-start">
-                    <div className="bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
-                      URGENT
-                    </div>
-                    {eListBadge && (
+                  {eListBadge && (
+                    <div className="absolute -top-3 -left-1 z-10">
                       <div className={`${eListBadge.color} px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1`}>
                         <Calendar className="w-3 h-3" />
                         {eListBadge.label}
                       </div>
-                    )}
-                  </div>
-                  <AdoptablePetCard pet={pet} />
+                    </div>
+                  )}
+                  <AdoptablePetCard pet={pet} onSelect={() => setSelectedPet(pet)} />
                 </div>
               );
             })}
@@ -169,6 +167,14 @@ export default function Urgent() {
           </div>
         }
       </div>
+
+      {selectedPet && (
+        <AdoptablePetDetail
+          pet={selectedPet}
+          onClose={() => setSelectedPet(null)}
+          onStatusChange={(newStatus) => setSelectedPet({ ...selectedPet, status: newStatus })}
+        />
+      )}
     </div>);
 
 }
