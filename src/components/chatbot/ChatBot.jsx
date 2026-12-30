@@ -1,5 +1,6 @@
 import { apiFetch } from '@/lib/apiFetch';
 import React, { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { base44 } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -227,7 +228,22 @@ export default function ChatBot() {
                     }`}
                     style={msg.role === 'user' ? { background: '#2B5242' } : {}}
                   >
-                    {msg.content}
+                    {msg.role === 'user' ? msg.content : (
+                      <ReactMarkdown
+                        components={{
+                          p: ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
+                          ul: ({ children }) => <ul className="list-disc pl-4 mb-1 space-y-0.5">{children}</ul>,
+                          ol: ({ children }) => <ol className="list-decimal pl-4 mb-1 space-y-0.5">{children}</ol>,
+                          li: ({ children }) => <li>{children}</li>,
+                          strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
+                          em: ({ children }) => <em className="italic">{children}</em>,
+                          code: ({ children }) => <code className="bg-white/60 rounded px-1 font-mono text-xs">{children}</code>,
+                          a: ({ href, children }) => <a href={href} className="underline" style={{ color: '#2B5242' }} target="_blank" rel="noopener noreferrer">{children}</a>,
+                        }}
+                      >
+                        {msg.content}
+                      </ReactMarkdown>
+                    )}
                   </div>
                   {msg.petSuggestion && (
                     <div className="w-full">
