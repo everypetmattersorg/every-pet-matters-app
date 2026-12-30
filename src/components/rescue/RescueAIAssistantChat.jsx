@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ export default function RescueAIAssistantChat({ rescueEmail }) {
     try {
       const history = updated.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n\n');
       const prompt = `${SYSTEM_PROMPT}\n\n${history}\n\nAssistant:`;
-      const res = await fetch('/api/invoke-llm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+      const res = await apiFetch('/api/invoke-llm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
       const result = (await res.json()).result || '';
       setMessages(prev => [...prev, { role: 'assistant', content: result }]);
     } catch (err) {

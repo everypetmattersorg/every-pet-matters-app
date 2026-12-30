@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/supabaseClient';
@@ -260,7 +261,7 @@ export default function ShelterPortal() {
     e.preventDefault();
     if (!inviteEmail) return;
     setInviting(true);
-    await fetch('/api/send-email', {
+    await apiFetch('/api/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ to: inviteEmail, subject: 'You\'ve been invited to Every Pet Matters!', message: `You've been invited to join Every Pet Matters. Sign up at https://everypetmatters.org` })

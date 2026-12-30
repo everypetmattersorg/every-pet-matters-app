@@ -172,6 +172,11 @@ const auth = {
   },
 };
 
+const apiHeaders = async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  return { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}) };
+};
+
 // ─── Integrations ─────────────────────────────────────────────────────────────
 const integrations = {
   Core: {
@@ -179,7 +184,7 @@ const integrations = {
     InvokeLLM: async ({ prompt, response_json_schema, file_urls, add_context_from_internet }) => {
       const res = await fetch('/api/invoke-llm', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await apiHeaders(),
         body: JSON.stringify({ prompt, response_json_schema, file_urls }),
       });
       if (!res.ok) throw new Error(`LLM call failed: ${res.statusText}`);
@@ -191,7 +196,7 @@ const integrations = {
     SendEmail: async ({ to, subject, body, html }) => {
       const res = await fetch('/api/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await apiHeaders(),
         body: JSON.stringify({ to, subject, body, html }),
       });
       if (!res.ok) throw new Error(`Email send failed: ${res.statusText}`);

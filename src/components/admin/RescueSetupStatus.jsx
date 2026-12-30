@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/supabaseClient';
 import { Card, CardContent } from '@/components/ui/card';
@@ -56,7 +57,7 @@ export default function RescueSetupStatus() {
 
   const handleSendSetupEmail = async (user) => {
     setSendingEmail(user.id);
-    await fetch('/api/send-email', {
+    await apiFetch('/api/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

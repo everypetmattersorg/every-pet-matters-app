@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { base44 } from '@/api/supabaseClient';
 import { notifyUser } from '@/lib/notify';
 
@@ -59,7 +60,7 @@ export async function fireMatchingAlerts(pet) {
       related_entity_type: 'pet',
       related_entity_id: pet.id,
     });
-    return fetch('/api/send-email', {
+    return apiFetch('/api/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ to: alert.email, subject, message: buildEmailBody(pet) })

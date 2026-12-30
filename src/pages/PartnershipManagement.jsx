@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/supabaseClient';
@@ -120,7 +121,7 @@ export default function PartnershipManagement() {
       completed: `Partnership with ${partnership.initiator_email === user?.email ? partnership.partner_shelter_name : partnership.initiator_shelter_name} has been completed.`,
     };
 
-      await fetch('/api/send-email', {
+      await apiFetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

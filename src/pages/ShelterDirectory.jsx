@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/supabaseClient';
@@ -95,7 +96,7 @@ export default function ShelterDirectory() {
         notes: partnershipForm.notes
       });
 
-      await fetch('/api/send-email', {
+      await apiFetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

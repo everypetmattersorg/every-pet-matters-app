@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
 import { randomBytes } from 'crypto';
+import { getCaller, underLimit, DAY, isEmail, escapeHtml, oneLine } from './_lib/guard.js';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@everypetmatters.org';
@@ -14,10 +15,17 @@ const supabase = createClient(
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
-  const { invite_email, rescue_email, rescue_name, role, invited_by } = req.body;
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Please sign in to invite volunteers' });
+
+  const { invite_email, rescue_email, role, invited_by } = req.body || {};
+  const rescue_name = oneLine(req.body?.rescue_name, 100);
   if (!invite_email || !rescue_email) {
     return res.status(400).json({ error: 'invite_email and rescue_email are required' });
   }
+
+  if (!isEmail(invite_email)) return res.status(400).json({ error: 'invite_email is not a valid address' });
+  if (!(await underLimit(`email:${caller.id}`, 50, DAY, { allowOnError: true }))) return res.status(429).json({ error: 'Daily email limit reached' });
 
   const token = randomBytes(24).toString('hex');
   const acceptUrl = `${SITE_URL}/VolunteerSignup?token=${token}`;
@@ -37,7 +45,7 @@ export default async function handler(req, res) {
 
   const html = `<!doctype html><html><body style="font-family:sans-serif;color:#1e293b;padding:24px;max-width:600px;">
     <p>Hi there,</p>
-    <p>You've been invited to join the volunteer team at <strong>${rescue_name || rescue_email}</strong> through Every Pet Matters.</p>
+    <p>You've been invited to join the volunteer team at <strong>${escapeHtml(rescue_name || rescue_email)}</strong> through Every Pet Matters.</p>
     <p><a href="${acceptUrl}" style="display:inline-block;padding:10px 20px;background:#7c3aed;color:white;text-decoration:none;border-radius:6px;font-weight:600;">Accept Invitation</a></p>
     <p style="color:#94a3b8;font-size:12px;">This link expires in 7 days. If you didn't expect this, you can ignore it.</p>
   </body></html>`;

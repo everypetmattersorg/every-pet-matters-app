@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,7 +87,7 @@ export default function PetForm({ initialData, onSubmit, isSubmitting, formType 
       if (formData.photo_urls.length === 0) {
         setIdentifying(true);
         try {
-          const res = await fetch('/api/invoke-llm', {
+          const res = await apiFetch('/api/invoke-llm', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

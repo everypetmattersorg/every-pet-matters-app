@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import React, { useState } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -96,7 +97,7 @@ export default function AdoptionApplicationForm({ pet, rescue, onSubmitted, onCl
       setError(null);
       await base44.entities.AdoptionApplication.create(formData);
       // fire-and-forget email notification to rescue
-      fetch('/api/application-submitted', {
+      apiFetch('/api/application-submitted', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

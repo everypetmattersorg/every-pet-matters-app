@@ -1,49 +1,38 @@
+// Sends a plain-text email from the site on behalf of a signed-in user.
+// Visitors who are not signed in use /api/contact, which only reaches our own inbox.
 import { Resend } from 'resend';
-import { createClient } from '@supabase/supabase-js';
+import { db, getCaller, underLimit, DAY, isEmail, escapeHtml, oneLine } from './_lib/guard.js';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@everypetmatters.org';
-
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+const DAILY_LIMIT = 50;
+const ADMIN_DAILY_LIMIT = 1000;
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end('Method not allowed');
 
-  // user_email: when set, also write an in-app notification
-  // notify_type, notify_message, action_url: optional extras for the notification
-  const { to, subject, body, html, user_email, notify_type, notify_message, action_url } = req.body;
-  if (!to || !subject) return res.status(400).json({ error: 'to and subject are required' });
+  const caller = await getCaller(req);
+  if (!caller) return res.status(401).json({ error: 'Please sign in to send email' });
+
+  // Callers use either `body` or `message` for the text. HTML is not accepted.
+  const { to, subject, body, message } = req.body || {};
+  const text = String(body || message || '').slice(0, 10000);
+  const recipients = Array.isArray(to) ? to : [to];
+  if (!recipients.length || recipients.length > 5 || !recipients.every(isEmail)) return res.status(400).json({ error: 'A valid "to" address is required' });
+  if (!subject || !text) return res.status(400).json({ error: 'subject and message are required' });
+
+  const { data: profile } = await db().from('profiles').select('role').eq('id', caller.id).single();
+  const limit = profile?.role === 'admin' ? ADMIN_DAILY_LIMIT : DAILY_LIMIT;
+  if (!(await underLimit(`email:${caller.id}`, limit, DAY, { allowOnError: true }))) return res.status(429).json({ error: 'Daily email limit reached' });
 
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
       from: FROM_EMAIL,
-      to: Array.isArray(to) ? to : [to],
-      subject,
-      text: body,
-      html: html || body?.replace(/\n/g, '<br>'),
+      to: recipients,
+      subject: oneLine(subject),
+      text,
+      html: escapeHtml(text).replace(/\n/g, '<br>'),
     });
     if (error) throw error;
-
-    // Mirror to in-app notifications when a user_email is supplied
-    const recipients = Array.isArray(user_email ? user_email : to)
-      ? (user_email ? (Array.isArray(user_email) ? user_email : [user_email]) : (Array.isArray(to) ? to : [to]))
-      : [user_email || to];
-
-    for (const email of recipients) {
-      if (!email || email.includes('info@shelter')) continue; // skip placeholder addresses
-      supabase.from('notifications').insert({
-        user_email: email,
-        type: notify_type || 'email',
-        title: subject,
-        message: notify_message || body || null,
-        action_url: action_url || null,
-        is_read: false,
-      }).then(() => {}).catch(() => {});
-    }
-
     return res.status(200).json({ success: true, id: data?.id });
   } catch (err) {
     console.error('send-email error:', err);

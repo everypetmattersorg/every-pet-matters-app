@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from '@/api/supabaseClient';
@@ -70,7 +71,7 @@ Description: ${p.description}
 
 Return a JSON object with an array called "ranked_pet_ids" containing pet IDs ordered from best to worst match. Also include a "match_reason" field explaining the overall reasoning.`;
 
-        const llmRes = await fetch('/api/invoke-llm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+        const llmRes = await apiFetch('/api/invoke-llm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
         const llmData = await llmRes.json();
         const result = typeof llmData.result === 'string' ? JSON.parse(llmData.result) : (llmData.result || {});
 

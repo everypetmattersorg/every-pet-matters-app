@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -52,7 +53,7 @@ export default function RescueAIAssistant() {
 
       const prompt = `${SYSTEM_CONTEXT}\n\nConversation so far:\n${history}\n\nAssistant:`;
 
-      const res = await fetch('/api/invoke-llm', {
+      const res = await apiFetch('/api/invoke-llm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),

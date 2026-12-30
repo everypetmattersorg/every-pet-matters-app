@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/supabaseClient';
@@ -78,7 +79,7 @@ export default function UserProfile() {
         invitee_email: inviteEmail,
         signup_status: 'pending'
       });
-      await fetch('/api/send-email', {
+      await apiFetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to: inviteEmail, subject: 'You\'ve been invited to Every Pet Matters!', message: `You've been invited to join Every Pet Matters — the community for pet lovers. Sign up at https://everypetmatters.org` })
@@ -134,7 +135,7 @@ export default function UserProfile() {
       const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
       const { error: pwError } = await supabase.auth.updateUser({ password: newPassword });
       if (pwError) throw pwError;
-      await fetch('/api/send-email', {
+      await apiFetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to: user.email, subject: 'Your Every Pet Matters password was changed', message: 'Your password was successfully updated. If you did not make this change, please contact support immediately.' })

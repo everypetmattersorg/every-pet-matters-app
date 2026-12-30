@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { HERO_COLORS } from '@/lib/heroConfig';
@@ -166,7 +167,7 @@ export default function LostAndFound() {
     `ID:${p.id} | ${p.status.toUpperCase()} | ${p.pet_type} | ${p.breed || 'unknown breed'} | ${p.color || 'unknown color'} | ${p.location} | ${p.name || 'unnamed'} | desc: ${p.description}`
     ).join('\n');
 
-    const llmRes = await fetch('/api/invoke-llm', {
+    const llmRes = await apiFetch('/api/invoke-llm', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

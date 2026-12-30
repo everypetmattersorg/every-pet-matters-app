@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/api/supabaseClient';
@@ -69,7 +70,7 @@ export default function VolunteerManagementTab({ rescueEmail, rescueName }) {
     if (!inviteEmail.trim()) return;
     setSending(true);
     try {
-      const res = await fetch('/api/volunteer-invite', {
+      const res = await apiFetch('/api/volunteer-invite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

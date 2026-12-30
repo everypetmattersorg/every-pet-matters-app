@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import React, { useState, useRef, useEffect } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -166,8 +167,12 @@ export default function ChatBot() {
     const history = newMessages.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n');
     const prompt = `${SYSTEM_CONTEXT}\n\nConversation so far:\n${history}\n\nAssistant:`;
 
-    const res = await fetch('/api/invoke-llm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
-    const rawReply = (await res.json()).result || '';
+    const res = await apiFetch('/api/invoke-llm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+    const rawReply = res.ok
+      ? (await res.json()).result || ''
+      : res.status === 429
+        ? "I've answered as many questions as I can for now. Please try again in a little while, or reach us through the contact page."
+        : 'Sorry, something went wrong. Please try again.';
     const petSuggestion = parsePetSuggestion(rawReply);
     const cleanedReply = cleanReply(rawReply);
 

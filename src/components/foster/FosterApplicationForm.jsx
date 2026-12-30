@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState } from "react";
 import { base44 } from '@/api/supabaseClient';
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ export default function FosterApplicationForm({ rescue, pet, onSuccess, onCancel
         status: "pending",
         messages: [],
       });
-      fetch('/api/application-submitted', {
+      apiFetch('/api/application-submitted', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

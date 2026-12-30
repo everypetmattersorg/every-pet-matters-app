@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { base44 } from '@/api/supabaseClient';
@@ -95,13 +96,13 @@ export default function FinalizeAdoption() {
 
       // Send email + in-app notification to adopter
       const adoptionSubject = `Adoption Finalized — Welcome, ${pet.name}!`;
-      await fetch('/api/send-email', {
+      await apiFetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           to: application.adopter_email,
           subject: adoptionSubject,
-          html: `<p>Hi ${application.adopter_name},</p><p>Congratulations! Your adoption of <strong>${pet.name}</strong> has been finalized. Welcome to the family!</p><p>You can track ${pet.name}'s journey at <a href="/MyAdoptedPets">My Adopted Pets</a>.</p>`,
+          message: `Hi ${application.adopter_name},\n\nCongratulations! Your adoption of ${pet.name} has been finalized. Welcome to the family!\n\nYou can track ${pet.name}'s journey here: https://everypetmatters.org/MyAdoptedPets`,
         }),
       });
       notifyUser({

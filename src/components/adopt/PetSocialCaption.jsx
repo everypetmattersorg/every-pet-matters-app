@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState } from "react";
 import { Sparkles, Copy, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ export default function PetSocialCaption({ pet }) {
 Pet details: species: ${pet.species || "unknown"}, breed: ${pet.breed || "unknown"}, age: ${pet.age_years ? `${pet.age_years} years` : pet.age || "unknown"}, gender: ${pet.gender || "unknown"}, location: ${pet.rescue_city ? `${pet.rescue_city}, ${pet.rescue_state}` : "Arizona"}.${pet.description ? ` About them: ${pet.description.slice(0, 200)}` : ""}
 Write a warm, shareable caption under 280 characters with 2-3 relevant emojis and a call to action. Return only the caption text, nothing else.`;
 
-      const res = await fetch('/api/invoke-llm', {
+      const res = await apiFetch('/api/invoke-llm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt }),
