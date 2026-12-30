@@ -1,0 +1,59 @@
+import { Resend } from 'resend';
+import { createClient } from '@supabase/supabase-js';
+import { randomBytes } from 'crypto';
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@everypetmatters.org';
+const SITE_URL = process.env.SITE_URL || 'https://everypetmatters.org';
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).end();
+
+  const { invite_email, rescue_email, rescue_name, role, invited_by } = req.body;
+  if (!invite_email || !rescue_email) {
+    return res.status(400).json({ error: 'invite_email and rescue_email are required' });
+  }
+
+  const token = randomBytes(24).toString('hex');
+  const acceptUrl = `${SITE_URL}/VolunteerSignup?token=${token}`;
+
+  // Store the pending invite
+  const { error: dbErr } = await supabase.from('volunteer_applications').insert({
+    rescue_email,
+    volunteer_email: invite_email,
+    volunteer_name: '',
+    source: 'invite',
+    status: 'invited',
+    role: role || null,
+    invite_token: token,
+    invited_by: invited_by || rescue_email,
+  });
+  if (dbErr) return res.status(500).json({ error: dbErr.message });
+
+  const html = `<!doctype html><html><body style="font-family:sans-serif;color:#1e293b;padding:24px;max-width:600px;">
+    <p>Hi there,</p>
+    <p>You've been invited to join the volunteer team at <strong>${rescue_name || rescue_email}</strong> through Every Pet Matters.</p>
+    <p><a href="${acceptUrl}" style="display:inline-block;padding:10px 20px;background:#7c3aed;color:white;text-decoration:none;border-radius:6px;font-weight:600;">Accept Invitation</a></p>
+    <p style="color:#94a3b8;font-size:12px;">This link expires in 7 days. If you didn't expect this, you can ignore it.</p>
+  </body></html>`;
+
+  try {
+    const { error } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: [invite_email],
+      subject: `You're invited to volunteer with ${rescue_name || 'a rescue'} on Every Pet Matters`,
+      html,
+      text: `You've been invited to volunteer with ${rescue_name || rescue_email}. Accept at: ${acceptUrl}`,
+    });
+    if (error) throw error;
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    console.error('volunteer-invite error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+}

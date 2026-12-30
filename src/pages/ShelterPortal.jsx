@@ -27,6 +27,7 @@ import EngagementOverview from '@/components/dashboard/EngagementOverview';
 import VolunteerMetrics from '@/components/dashboard/VolunteerMetrics';
 import EnhancedApplicationsTab from '@/components/dashboard/EnhancedApplicationsTab';
 import FosterApplicationsTab from '@/components/dashboard/FosterApplicationsTab';
+import VolunteerManagementTab from '@/components/volunteer/VolunteerManagementTab';
 import TransfersTab from '@/components/dashboard/TransfersTab';
 import EditRescueProfileForm from '@/components/rescue/EditRescueProfileForm';
 import APIIntegrationSettings from '@/components/rescue/APIIntegrationSettings';
@@ -171,7 +172,7 @@ function ShelterPetCard({ pet, onEdit }) {
 
 }
 
-const VALID_TABS = ['setup', 'manage', 'profile', 'my-pets', 'transfers', 'applications', 'foster', 'ai-assistant'];
+const VALID_TABS = ['setup', 'manage', 'profile', 'my-pets', 'transfers', 'applications', 'foster', 'volunteers', 'ai-assistant'];
 
 export default function ShelterPortal() {
   const [activeTab, setActiveTab] = useState(() => {
@@ -492,6 +493,7 @@ export default function ShelterPortal() {
               <TabsTrigger value="transfers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Transport</TabsTrigger>
               <TabsTrigger value="applications" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Adoptions</TabsTrigger>
               <TabsTrigger value="foster" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Fosters</TabsTrigger>
+              <TabsTrigger value="volunteers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Volunteers</TabsTrigger>
               <TabsTrigger value="ai-assistant" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Assistant</TabsTrigger>
             </TabsList>
           </div>
@@ -817,6 +819,11 @@ export default function ShelterPortal() {
             <div className="bg-white rounded-2xl border border-slate-200 p-6">
               <FosterApplicationsTab rescueEmail={user?.email} currentUser={user} />
             </div>
+            </TabsContent>
+
+            {/* Volunteers Tab */}
+            <TabsContent value="volunteers" className="space-y-8">
+              <VolunteerManagementTab rescueEmail={user?.email} rescueName={rescueProfile[0]?.name} />
             </TabsContent>
 
             {/* My Profile Tab */}

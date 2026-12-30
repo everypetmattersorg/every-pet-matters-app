@@ -27,6 +27,7 @@ import RescueOnboarding from './pages/RescueOnboarding';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import TransportSignup from './pages/TransportSignup';
+import VolunteerSignup from './pages/VolunteerSignup';
 import TermsGateModal from './components/auth/TermsGateModal';
 import WalkDogs from './pages/WalkDogs';
 import WalkCheckIn from './pages/WalkCheckIn';
@@ -113,6 +114,7 @@ const AuthenticatedApp = () => {
       <Route path="/Login" element={<Login />} />
       <Route path="/ResetPassword" element={<ResetPassword />} />
       <Route path="/TransportSignup" element={<TransportSignup />} />
+      <Route path="/VolunteerSignup" element={<VolunteerSignup />} />
       <Route path="*" element={<PageNotFound />} />
       </Routes>
     </>
