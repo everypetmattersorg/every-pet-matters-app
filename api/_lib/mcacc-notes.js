@@ -3,7 +3,7 @@
 // (kids/dogs/cats/energy/foster) must quote the notes or it is thrown away.
 import { createHash } from 'node:crypto';
 
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
 
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 export function decodeEntities(s) {
@@ -97,7 +97,8 @@ Return only a JSON object with exactly these keys:
  "energy": "low" | "medium" | "high" | "unknown",
  "special_needs": true | false (an ongoing medical condition that needs treatment),
  "foster": "not_allowed" | "allowed" | "unknown" ("not_allowed" only if the latest notes explicitly say this dog is not suitable for foster or PUFA; needing a New Hope rescue partner is not enough by itself, because partners also use foster homes),
- "evidence": { "kids": string, "dogs": string, "cats": string, "energy": string, "foster": string }
+ "bit_someone": "yes" | "no" ("yes" if any record or note, old or new, says this dog bit, nipped or put teeth on a person or another animal, even without breaking skin; biting only a leash, tool, toy or fence is "no"),
+ "evidence": { "bit_someone": string, "kids": string, "dogs": string, "cats": string, "energy": string, "foster": string }
 }
 Set dogs or cats to "yes" only if an owner or staff say the dog gets along with them, or the notes describe living with them or several good interactions. One brief meeting is "unknown". Anything contradicting it also makes it "unknown". Set any of the three to "no" if the notes say to avoid them or describe aggression toward them.
 Each evidence value is an exact word-for-word quote from the notes, at least 3 characters, or "" when the answer is "unknown".
@@ -120,6 +121,8 @@ ${JSON.stringify(draft)}
 
 The draft above was written from these notes and may contain mistakes. Check every statement in it against the notes: who did what, dates, whether a person was the owner or the finder, and any bite, near bite, growl, lunge or medical issue that is missing or softened. Fix each mistake, keep what is right, and follow all the rules above. Return only the corrected JSON object, with every key.`;
 }
+
+const hasBiteRecord = ({ facts }) => !!facts.bite_history && !/^no recorded bites/i.test(facts.bite_history);
 
 const PROSE = ['personality', 'with_dogs_cats_kids', 'home_life', 'safety', 'medical', 'needs'];
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -152,6 +155,7 @@ export function parseSummary(modelText, detail) {
       good_with_cats: yesNo('cats') === false ? false : null,
       energy_level: flag('energy', ['low', 'medium', 'high']),
       foster_status: flag('foster', ['not_allowed', 'allowed']),
+      bite_flag: hasBiteRecord(detail) || flag('bit_someone', ['yes']) === 'yes',
       special_needs: raw.special_needs === true,
     },
     dropped,

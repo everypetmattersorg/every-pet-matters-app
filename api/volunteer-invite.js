@@ -62,14 +62,15 @@ export default async function handler(req, res) {
     if (error) throw error;
 
     // In-app notification for the invitee
-    supabase.from('notifications').insert({
+    const { error: bellError } = await supabase.from('notifications').insert({
       user_email: invite_email,
       type: 'volunteer_invite',
       title: subject,
       message: `${rescue_name || rescue_email} invited you to join their volunteer team.`,
       action_url: acceptUrl,
       is_read: false,
-    }).then(() => {}).catch(() => {});
+    });
+    if (bellError) console.error('notification failed:', bellError.message);
 
     return res.status(200).json({ success: true });
   } catch (err) {

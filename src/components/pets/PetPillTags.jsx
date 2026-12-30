@@ -3,6 +3,7 @@ export default function PetPillTags({ pet, source = 'adoptable' }) {
   const tags = [];
 
   if (source === 'adoptable') {
+    if (pet.bite_flag)       tags.push({ label: 'bite history: read notes', color: 'bg-red-700' });
     if (pet.good_with_kids)  tags.push({ label: '👶 kids ok',    color: 'bg-green-500' });
     if (pet.good_with_dogs)  tags.push({ label: '🐕 dogs ok',    color: 'bg-blue-500' });
     if (pet.good_with_cats)  tags.push({ label: '🐱 cats ok',    color: 'bg-purple-500' });

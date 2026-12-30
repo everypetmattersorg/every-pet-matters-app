@@ -64,3 +64,10 @@ test('application notices only go to known rescues; invites need a login', async
   assert.ok(sent[0].html.includes('&lt;b&gt;x'));
   assert.equal(await call('volunteer-invite', { invite_email: 'x@y.co', rescue_email: 'rescue@x.org' }), 401);
 });
+test('bell notifications need a login, a known type and an on-site link', async () => {
+  const n = { user_email: 'x@y.co', type: 'pet_alert', title: 'T', message: 'M', action_url: '/Volunteer' };
+  assert.equal(await call('notify', n), 401);
+  assert.equal(await call('notify', n, 'good'), 200);
+  assert.equal(await call('notify', { ...n, type: 'system' }, 'good'), 400);
+  for (const action_url of ['https://evil.test', '//evil.test', 'javascript:alert(1)']) assert.equal(await call('notify', { ...n, action_url }, 'good'), 400);
+});

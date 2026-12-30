@@ -26,6 +26,9 @@ const NOTIFICATION_COLORS = {
   system: "text-slate-600 bg-slate-50",
 };
 
+// Newer types share the look of the closest original one
+const typeGroup = (type) => (/application|adoption|volunteer/.test(type || '') ? 'application' : 'system');
+
 export default function NotificationCenter({ userEmail, userRole }) {
   const [showPreferences, setShowPreferences] = useState(false);
   const queryClient = useQueryClient();
@@ -129,8 +132,8 @@ export default function NotificationCenter({ userEmail, userRole }) {
       ) : (
         <div className="space-y-2">
           {notifications.map((notification) => {
-            const Icon = NOTIFICATION_ICONS[notification.type];
-            const colorClass = NOTIFICATION_COLORS[notification.type];
+            const Icon = NOTIFICATION_ICONS[notification.type] || NOTIFICATION_ICONS[typeGroup(notification.type)];
+            const colorClass = NOTIFICATION_COLORS[notification.type] || NOTIFICATION_COLORS[typeGroup(notification.type)];
 
             return (
               <div

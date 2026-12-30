@@ -74,14 +74,15 @@ export default async function handler(req, res) {
     // Mirror to in-app notifications for each rescue recipient
     const recipients = Array.isArray(rescue_email) ? rescue_email : [rescue_email];
     for (const email of recipients) {
-      supabase.from('notifications').insert({
+      const { error: bellError } = await supabase.from('notifications').insert({
         user_email: email,
         type: isAdopt ? 'adoption_application' : 'foster_application',
         title: subject,
         message: `${applicantName}${applicantEmail ? ' (' + applicantEmail + ')' : ''} submitted an application${isAdopt ? ' for ' + petName : ''}.`,
         action_url: dashboardUrl,
         is_read: false,
-      }).then(() => {}).catch(() => {});
+      });
+    if (bellError) console.error('notification failed:', bellError.message);
     }
 
     return res.status(200).json({ success: true });

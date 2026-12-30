@@ -56,6 +56,8 @@ async function summarizeDog(db, pet, dryRun) {
   const usage = [draft.usage, checked.usage];
   // If either read says no foster, keep the warning
   if (first.flags.foster_status === 'not_allowed') flags.foster_status = 'not_allowed';
+  // Same for bites
+  if (first.flags.bite_flag) flags.bite_flag = true;
   if (dropped.length) console.warn('summarize-mcacc: unsupported flags dropped', pet.source_id, dropped.join(','));
 
   const { facts } = detail;
