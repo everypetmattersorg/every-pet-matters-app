@@ -27,11 +27,13 @@ Rules:
 - Leave out names or initials of people, addresses, cross streets and phone numbers.
 - Say "he" for Male or Neutered and "she" for Female or Spayed.
 - Plain, warm, direct sentences. No hype, no emojis, no markdown.
-- Be brief: at most 40 words per prose field, 70 for "safety". Group repeated incidents instead of listing each one ("snapped at the leash several times, most recently 12/26"). Say something is unknown once, not as a list of everything missing.
+- "safety" and "with_dogs_cats_kids" together must cover everything in "incidents", however old. Anything involving a child, or an animal hurt or killed, always comes first.
+- Be brief: at most 40 words per prose field, 90 for "safety". Group repeated incidents instead of listing each one ("snapped at the leash several times, most recently 12/26"). Say something is unknown once, not as a list of everything missing.
 - Do not repeat the breed, weight, age or deadline; the page shows them separately.
 
 Return only a JSON object with exactly these keys:
 {
+ "incidents": [string] (do this first: read every note through to the oldest and copy the exact words, up to 25 per item, of each bite, nip, attempted bite or nip, or aggression toward a person or child, each animal hurt or killed, and each statement by an owner or foster about trouble with people, children or animals; [] if none),
  "personality": string,
  "with_dogs_cats_kids": string (cover all three),
  "home_life": string (leash, crate, house training, containment, destruction),
@@ -59,14 +61,14 @@ ${detail.notes.slice(0, 60000)}
 }
 
 // Second pass: a fresh read of the notes that corrects the first draft
-export function buildCheckPrompt(name, detail, draft, glossary) {
+export function buildCheckPrompt(name, detail, draft, glossary, incidents = []) {
   return `${buildPrompt(name, detail, glossary)}
 
 <draft>
 ${JSON.stringify(draft)}
 </draft>
 
-The draft above was written from these notes and may contain mistakes. Check every statement in it against the notes: who did what, dates, whether a person was the owner or the finder, and any bite, near bite, growl, lunge or medical issue that is missing or softened. Fix each mistake, keep what is right, and follow all the rules above. Return only the corrected JSON object, with every key.`;
+The draft above was written from these notes and may contain mistakes. Check every statement in it against the notes: who did what, dates, whether a person was the owner or the finder, and any bite, near bite, growl, lunge or medical issue that is missing or softened. ${incidents.length ? `These lines from the notes must be reflected in the final summary: ${JSON.stringify(incidents)}. ` : ''}Look for incidents the draft missed, especially in the oldest notes. Fix each mistake, keep what is right, and follow all the rules above. Return only the corrected JSON object, with every key.`;
 }
 
 const hasBiteRecord = ({ facts }) => !!facts.bite_history && !/^no recorded bites/i.test(facts.bite_history);
@@ -108,6 +110,8 @@ export function parseSummary(modelText, detail) {
       special_needs: raw.special_needs === true,
     },
     dropped,
+    // Only lines that really are in the notes
+    incidents: (Array.isArray(raw.incidents) ? raw.incidents : []).filter((q) => norm(q).length > 5 && source.includes(` ${norm(q)} `)).slice(0, 25),
   };
 }
 

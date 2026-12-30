@@ -40,8 +40,8 @@ async function summarizeOne(db, source, pet, dryRun) {
 
   const draft = await askModel(buildPrompt(pet.name, detail, source.glossary));
   const first = parseSummary(draft.text, detail);
-  const checked = await askModel(buildCheckPrompt(pet.name, detail, JSON.parse(draft.text.match(/\{[\s\S]*\}/)[0]), source.glossary));
-  const { summary, flags, dropped } = parseSummary(checked.text, detail);
+  const checked = await askModel(buildCheckPrompt(pet.name, detail, JSON.parse(draft.text.match(/\{[\s\S]*\}/)[0]), source.glossary, first.incidents));
+  const { summary, flags, dropped, incidents } = parseSummary(checked.text, detail);
   const usage = [draft.usage, checked.usage];
   // If either read says no foster, keep the warning
   if (first.flags.foster_status === 'not_allowed') flags.foster_status = 'not_allowed';
@@ -57,7 +57,7 @@ async function summarizeOne(db, source, pet, dryRun) {
     ...factColumns(facts),
     ...flags,
   };
-  if (dryRun) return { name: pet.name, source_id: pet.source_id, update, dropped, draft: first.summary, notes_length: detail.notes.length, usage };
+  if (dryRun) return { name: pet.name, source_id: pet.source_id, update, dropped, incidents, draft: first.summary, notes_length: detail.notes.length, usage };
 
   const { error } = await db.from('adoptable_pets').update(update).eq('id', pet.id);
   if (error) throw new Error(error.message);
