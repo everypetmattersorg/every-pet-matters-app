@@ -74,6 +74,70 @@ export default function Resources() {
   const socialGroups = applyLocationFilter(resources.filter((r) => r.category === "social_group" && r.is_published !== false && r.status === "approved"));
   const websites = resources.filter((r) => r.category === "website" && r.is_published !== false && r.status === "approved");
 
+  const renderContent = () => {
+    const items =
+      tab === "articles" ? articles :
+      tab === "social" ? socialGroups :
+      tab === "websites" ? websites :
+      orgs;
+
+    const empty =
+      tab === "articles" ? "No articles yet. Add the first one!" :
+      tab === "social" ? "No social groups listed yet. Add the first one!" :
+      tab === "websites" ? "No websites listed yet. Add the first one!" :
+      "No organizations listed yet. Add the first one!";
+
+    if (items.length === 0) return (
+      <div className="text-center py-20">
+        <p className="text-slate-500">{empty}</p>
+      </div>
+    );
+
+    if (tab === "organizations") return (
+      <>
+        <div className="flex items-center justify-between mb-5">
+          <p className="text-sm text-slate-500">{orgs.length} organization{orgs.length !== 1 ? "s" : ""} listed</p>
+          <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
+            <button onClick={() => setOrgView("list")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${orgView === "list" ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>
+              <LayoutGrid className="w-4 h-4" /> List
+            </button>
+            <button onClick={() => setOrgView("map")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${orgView === "map" ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>
+              <Map className="w-4 h-4" /> Map
+            </button>
+          </div>
+        </div>
+        {orgView === "map" ? (
+          <>
+            <div className="flex items-center gap-2 text-sm text-slate-500 mb-3">
+              <MapPin className="w-4 h-4" />
+              <span>{orgs.filter(o => o.latitude && o.longitude).length} of {orgs.length} organization(s) have map coordinates</span>
+            </div>
+            <OrgMapView orgs={orgs} />
+          </>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {orgs.map(r => (
+              <ResourceCard key={r.id} resource={r}
+                onEdit={canManage(r) ? () => setEditingResource(r) : undefined}
+                onDelete={canManage(r) ? () => handleDelete(r) : undefined} />
+            ))}
+          </div>
+        )}
+      </>
+    );
+
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {items.map(r => (
+          <ResourceCard key={r.id} resource={r}
+            onClick={tab === "articles" ? () => setSelectedArticle(r) : undefined}
+            onEdit={canManage(r) ? () => setEditingResource(r) : undefined}
+            onDelete={canManage(r) ? () => handleDelete(r) : undefined} />
+        ))}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen from-slate-50 via-white to-violet-50 bg-[hsl(var(--background))]">
       {/* Hero */}
@@ -187,73 +251,11 @@ export default function Resources() {
           )}
         </div>
 
-        {isLoading ?
-        <div className="flex justify-center py-20">
+        {isLoading ? (
+          <div className="flex justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-violet-400" />
-          </div> :
-        (() => {
-          const items =
-            tab === "articles" ? articles :
-            tab === "social" ? socialGroups :
-            tab === "websites" ? websites :
-            orgs;
-
-          const empty =
-            tab === "articles" ? "No articles yet. Add the first one!" :
-            tab === "social" ? "No social groups listed yet. Add the first one!" :
-            tab === "websites" ? "No websites listed yet. Add the first one!" :
-            "No organizations listed yet. Add the first one!";
-
-          if (items.length === 0) return (
-            <div className="text-center py-20">
-              <p className="text-slate-500">{empty}</p>
-            </div>
-          );
-
-          if (tab === "organizations") return (
-            <>
-              <div className="flex items-center justify-between mb-5">
-                <p className="text-sm text-slate-500">{orgs.length} organization{orgs.length !== 1 ? "s" : ""} listed</p>
-                <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
-                  <button onClick={() => setOrgView("list")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${orgView === "list" ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>
-                    <LayoutGrid className="w-4 h-4" /> List
-                  </button>
-                  <button onClick={() => setOrgView("map")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${orgView === "map" ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>
-                    <Map className="w-4 h-4" /> Map
-                  </button>
-                </div>
-              </div>
-              {orgView === "map" ? (
-                <>
-                  <div className="flex items-center gap-2 text-sm text-slate-500 mb-3">
-                    <MapPin className="w-4 h-4" />
-                    <span>{orgs.filter(o => o.latitude && o.longitude).length} of {orgs.length} organization(s) have map coordinates</span>
-                  </div>
-                  <OrgMapView orgs={orgs} />
-                </>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {orgs.map(r => (
-                    <ResourceCard key={r.id} resource={r}
-                      onEdit={canManage(r) ? () => setEditingResource(r) : undefined}
-                      onDelete={canManage(r) ? () => handleDelete(r) : undefined} />
-                  ))}
-                </div>
-              )}
-            </>
-          );
-
-          return (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {items.map(r => (
-                <ResourceCard key={r.id} resource={r}
-                  onClick={tab === "articles" ? () => setSelectedArticle(r) : undefined}
-                  onEdit={canManage(r) ? () => setEditingResource(r) : undefined}
-                  onDelete={canManage(r) ? () => handleDelete(r) : undefined} />
-              ))}
-            </div>
-          );
-        })()
+          </div>
+        ) : renderContent()}
       </div>
 
       {showForm &&
