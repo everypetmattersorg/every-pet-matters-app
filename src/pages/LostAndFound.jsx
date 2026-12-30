@@ -6,7 +6,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Upload, Scan, MapPin, ArrowRight, X, Camera, Bell, CheckCircle2 } from 'lucide-react';
+import { Heart, Upload, Scan, MapPin, ArrowRight, X, Camera, Bell, CheckCircle2, PartyPopper } from 'lucide-react';
+import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import {
@@ -56,6 +57,7 @@ export default function LostAndFound() {
     active: false
   });
 
+  const [currentUser, setCurrentUser] = useState(null);
   const [uploadedImage, setUploadedImage] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -65,6 +67,13 @@ export default function LostAndFound() {
   const [savingAlert, setSavingAlert] = useState(false);
   const fileInputRef = useRef(null);
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    base44.auth.me().then(setCurrentUser).catch(() => null);
+  }, []);
+
+  const canMarkReunited = (pet) =>
+    currentUser && (currentUser.role === 'admin' || currentUser.email === pet.reporter_email || currentUser.email === pet.contact_email);
 
   const haversineDistance = (lat1, lon1, lat2, lon2) => {
     const R = 3958.8;
@@ -82,7 +91,21 @@ export default function LostAndFound() {
     queryFn: () => base44.entities.LostFoundPet.list('-created_date', 100)
   });
 
-  const activePets = pets.filter((p) => !p.is_resolved);
+  const activePets = pets.filter((p) => !p.is_resolved && p.status !== 'reunited');
+
+  const handleMarkReunited = async (pet) => {
+    if (!confirm(`Mark ${pet.name || 'this pet'} as reunited? This will remove them from active listings.`)) return;
+    try {
+      await base44.entities.LostFoundPet.update(pet.id, {
+        status: 'reunited',
+        reunited_date: new Date().toISOString().split('T')[0],
+      });
+      queryClient.invalidateQueries({ queryKey: ['lostFoundPets'] });
+      toast.success('Marked as reunited! 🎉');
+    } catch (err) {
+      toast.error(err?.message || 'Failed to update');
+    }
+  };
 
   const filteredPets = activePets.filter((pet) => {
     if (filters.status !== 'all' && pet.status !== filters.status) return false;
@@ -291,7 +314,7 @@ Only return matches with at least low confidence. If no matches, return empty ar
               filteredPets.length > 0 ?
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                   {filteredPets.map((pet) =>
-                <PetCard key={pet.id} pet={pet} />
+                <PetCard key={pet.id} pet={pet} onMarkReunited={canMarkReunited(pet) ? handleMarkReunited : undefined} />
                 )}
                 </div> :
 

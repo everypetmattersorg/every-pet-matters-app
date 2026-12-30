@@ -6,7 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Share2, MessageSquare, Heart, Crosshair } from 'lucide-react';
+import { Share2, MessageSquare, Heart, Crosshair, PartyPopper } from 'lucide-react';
 import FocalPointPicker from './FocalPointPicker';
 import { browsingTracker } from '@/components/chatbot/ChatBot';
 import { toast } from 'sonner';
@@ -25,7 +25,7 @@ const statusColors = {
   reunited: 'bg-violet-100 text-violet-700 border-violet-200'
 };
 
-export default function PetCard({ pet, petType = 'lost_found' }) {
+export default function PetCard({ pet, petType = 'lost_found', onMarkReunited }) {
   const navigate = useNavigate();
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showFocalPicker, setShowFocalPicker] = useState(false);
@@ -250,6 +250,14 @@ export default function PetCard({ pet, petType = 'lost_found' }) {
               </Button>
             </button>
           </div>
+          {onMarkReunited && pet.status !== 'reunited' && (
+            <button
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMarkReunited(pet); }}
+              className="mt-2 w-full flex items-center justify-center gap-1.5 text-xs text-violet-600 hover:text-violet-800 font-medium py-1.5 rounded-lg hover:bg-violet-50 transition"
+            >
+              <PartyPopper className="w-3.5 h-3.5" /> Mark as Reunited
+            </button>
+          )}
 
           {showShareMenu && (
             <div className="absolute mt-1 bg-white border border-slate-200 rounded-lg shadow-lg p-2 z-20 w-40">
