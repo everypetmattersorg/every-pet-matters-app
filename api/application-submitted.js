@@ -1,4 +1,7 @@
 import { Resend } from 'resend';
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@everypetmatters.org';
@@ -48,6 +51,20 @@ export default async function handler(req, res) {
       text,
     });
     if (error) throw error;
+
+    // Mirror to in-app notifications for each rescue recipient
+    const recipients = Array.isArray(rescue_email) ? rescue_email : [rescue_email];
+    for (const email of recipients) {
+      supabase.from('notifications').insert({
+        user_email: email,
+        type: isAdopt ? 'adoption_application' : 'foster_application',
+        title: subject,
+        message: `${applicantName}${applicantEmail ? ' (' + applicantEmail + ')' : ''} submitted an application${isAdopt ? ' for ' + petName : ''}.`,
+        action_url: dashboardUrl,
+        is_read: false,
+      }).then(() => {}).catch(() => {});
+    }
+
     return res.status(200).json({ success: true });
   } catch (err) {
     console.error('application-submitted email error:', err);

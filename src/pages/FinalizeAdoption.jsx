@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Heart, CheckCircle2, Calendar, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { notifyUser } from '@/lib/notify';
 
 export default function FinalizeAdoption() {
   const [searchParams] = useSearchParams();
@@ -92,15 +93,25 @@ export default function FinalizeAdoption() {
         });
       }
 
-      // Send email notification to adopter
+      // Send email + in-app notification to adopter
+      const adoptionSubject = `Adoption Finalized — Welcome, ${pet.name}!`;
       await fetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           to: application.adopter_email,
-          subject: `Adoption Finalized — Welcome, ${pet.name}!`,
+          subject: adoptionSubject,
           html: `<p>Hi ${application.adopter_name},</p><p>Congratulations! Your adoption of <strong>${pet.name}</strong> has been finalized. Welcome to the family!</p><p>You can track ${pet.name}'s journey at <a href="/MyAdoptedPets">My Adopted Pets</a>.</p>`,
         }),
+      });
+      notifyUser({
+        user_email: application.adopter_email,
+        type: 'adoption_finalized',
+        title: adoptionSubject,
+        message: `Congratulations! Your adoption of ${pet.name} has been finalized.`,
+        action_url: '/MyAdoptedPets',
+        related_entity_type: 'pet',
+        related_entity_id: pet.id,
       });
 
       return { success: true };

@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from '@/api/supabaseClient';
+import { notifyUser } from '@/lib/notify';
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -49,6 +50,13 @@ export default function VolunteerMatchFinder({ rescueEmail }) {
           subject: 'Volunteer Opportunity',
           message: `Hi ${volunteer.name}, a rescue organization (${rescueEmail}) is interested in connecting with you about volunteering opportunities on Every Pet Matters.`
         })
+      });
+      notifyUser({
+        user_email: volunteer.email,
+        type: 'volunteer_opportunity',
+        title: 'Volunteer Opportunity',
+        message: `A rescue organization is interested in connecting with you about volunteering opportunities.`,
+        action_url: '/Volunteer',
       });
       toast.success(`Email sent to ${volunteer.name}!`);
     } catch (err) {

@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { UserPlus, Mail, CheckCircle, XCircle, Clock, Users, Send } from 'lucide-react';
+import { notifyUser } from '@/lib/notify';
 
 const STATUS_CONFIG = {
   pending:  { label: 'Pending',  color: 'bg-yellow-100 text-yellow-800', icon: Clock },
@@ -37,16 +38,29 @@ export default function VolunteerManagementTab({ rescueEmail, rescueName }) {
   });
 
   const { mutate: updateStatus } = useMutation({
-    mutationFn: async ({ id, status }) => {
+    mutationFn: async ({ id, status, volunteer: _v }) => {
       const patch = { status, updated_date: new Date().toISOString() };
       if (status === 'approved') patch.approved_at = new Date().toISOString();
       if (status === 'declined') patch.responded_at = new Date().toISOString();
       const { error } = await supabase.from('volunteer_applications').update(patch).eq('id', id);
       if (error) throw error;
     },
-    onSuccess: (_, { status }) => {
+    onSuccess: (_, { status, volunteer }) => {
       qc.invalidateQueries({ queryKey: ['volunteerApplications', rescueEmail] });
       toast.success(status === 'approved' ? 'Volunteer approved!' : 'Application declined.');
+      if (volunteer?.volunteer_email) {
+        notifyUser({
+          user_email: volunteer.volunteer_email,
+          type: status === 'approved' ? 'volunteer_approved' : 'volunteer_declined',
+          title: status === 'approved'
+            ? `You've been approved as a volunteer with ${rescueName || 'the rescue'}!`
+            : `Volunteer application update from ${rescueName || 'the rescue'}`,
+          message: status === 'approved'
+            ? `Your volunteer application has been approved. You're now listed on their team.`
+            : `Your volunteer application was not accepted at this time.`,
+          action_url: '/Volunteer',
+        });
+      }
     },
     onError: (err) => toast.error(err.message),
   });
@@ -204,7 +218,7 @@ export default function VolunteerManagementTab({ rescueEmail, rescueName }) {
                         <Button
                           size="sm"
                           className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white"
-                          onClick={() => updateStatus({ id: v.id, status: 'approved' })}
+                          onClick={() => updateStatus({ id: v.id, status: 'approved', volunteer: v })}
                         >
                           Approve
                         </Button>
@@ -212,7 +226,7 @@ export default function VolunteerManagementTab({ rescueEmail, rescueName }) {
                           size="sm"
                           variant="outline"
                           className="h-7 text-xs text-red-600 border-red-200 hover:bg-red-50"
-                          onClick={() => updateStatus({ id: v.id, status: 'declined' })}
+                          onClick={() => updateStatus({ id: v.id, status: 'declined', volunteer: v })}
                         >
                           Decline
                         </Button>
@@ -223,7 +237,7 @@ export default function VolunteerManagementTab({ rescueEmail, rescueName }) {
                         size="sm"
                         variant="outline"
                         className="h-7 text-xs text-red-600 border-red-200 hover:bg-red-50"
-                        onClick={() => updateStatus({ id: v.id, status: 'declined' })}
+                        onClick={() => updateStatus({ id: v.id, status: 'declined', volunteer: v })}
                       >
                         Remove
                       </Button>

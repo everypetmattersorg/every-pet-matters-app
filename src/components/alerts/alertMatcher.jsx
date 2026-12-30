@@ -1,4 +1,5 @@
 import { base44 } from '@/api/supabaseClient';
+import { notifyUser } from '@/lib/notify';
 
 function haversineDistance(lat1, lon1, lat2, lon2) {
   const R = 3958.8;
@@ -46,15 +47,22 @@ export async function fireMatchingAlerts(pet) {
   const alerts = await base44.entities.Alert.filter({ is_active: true });
   const matching = alerts.filter(a => petMatchesAlert(pet, a));
 
-  await Promise.all(matching.map(alert =>
-    fetch('/api/send-email', {
+  const alertSubject = (alert) => `🐾 Pet Alert: ${pet.status === 'lost' ? 'Lost' : 'Found'} ${pet.pet_type}${pet.name ? ` (${pet.name})` : ''} near you`;
+  await Promise.all(matching.map(alert => {
+    const subject = alertSubject(alert);
+    notifyUser({
+      user_email: alert.email,
+      type: 'pet_alert',
+      title: subject,
+      message: `A ${pet.status === 'lost' ? 'lost' : 'found'} ${pet.pet_type}${pet.name ? ' named ' + pet.name : ''} was reported near you.`,
+      action_url: '/PetDashboard',
+      related_entity_type: 'pet',
+      related_entity_id: pet.id,
+    });
+    return fetch('/api/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        to: alert.email,
-        subject: `🐾 Pet Alert: ${pet.status === 'lost' ? 'Lost' : 'Found'} ${pet.pet_type}${pet.name ? ` (${pet.name})` : ''} near you`,
-        message: buildEmailBody(pet)
-      })
-    })
-  ));
+      body: JSON.stringify({ to: alert.email, subject, message: buildEmailBody(pet) })
+    });
+  }));
 }

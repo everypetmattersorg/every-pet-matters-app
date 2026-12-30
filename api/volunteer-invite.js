@@ -42,15 +42,27 @@ export default async function handler(req, res) {
     <p style="color:#94a3b8;font-size:12px;">This link expires in 7 days. If you didn't expect this, you can ignore it.</p>
   </body></html>`;
 
+  const subject = `You're invited to volunteer with ${rescue_name || 'a rescue'} on Every Pet Matters`;
   try {
     const { error } = await resend.emails.send({
       from: FROM_EMAIL,
       to: [invite_email],
-      subject: `You're invited to volunteer with ${rescue_name || 'a rescue'} on Every Pet Matters`,
+      subject,
       html,
       text: `You've been invited to volunteer with ${rescue_name || rescue_email}. Accept at: ${acceptUrl}`,
     });
     if (error) throw error;
+
+    // In-app notification for the invitee
+    supabase.from('notifications').insert({
+      user_email: invite_email,
+      type: 'volunteer_invite',
+      title: subject,
+      message: `${rescue_name || rescue_email} invited you to join their volunteer team.`,
+      action_url: acceptUrl,
+      is_read: false,
+    }).then(() => {}).catch(() => {});
+
     return res.status(200).json({ success: true });
   } catch (err) {
     console.error('volunteer-invite error:', err);
