@@ -21,13 +21,18 @@ async function triggerSync(endpoint, connectionId, baseUrl) {
   return { ok: res.ok, status: res.status, data, raw: text.slice(0, 300) };
 }
 
+async function isAllowed(req) {
+  const auth = req.headers['authorization'] || '';
+  if (auth === `Bearer ${process.env.CRON_SECRET}`) return true;
+  if (!auth.startsWith('Bearer ')) return false;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: auth } });
+  return res.ok;
+}
+
 export default async function handler(req, res) {
-  // Vercel Cron requests are authenticated automatically when CRON_SECRET is set
-  if (process.env.CRON_SECRET) {
-    const auth = req.headers['authorization'];
-    if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
+  // Vercel Cron sends CRON_SECRET; the dashboard sync buttons send the signed-in user's token
+  if (process.env.CRON_SECRET && !(await isAllowed(req))) {
+    return res.status(401).json({ error: 'Unauthorized' });
   }
 
   const baseUrl = `https://${req.headers.host}`;

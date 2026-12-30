@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from '@/api/supabaseClient';
+import { base44, supabase } from '@/api/supabaseClient';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -82,7 +82,9 @@ export default function APIIntegrationSettings({ rescueEmail }) {
 
   const syncMutation = useMutation({
     mutationFn: async () => {
-      const res = await fetch('/api/cron-sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rescue_email: rescueEmail }) });
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/cron-sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token}` }, body: JSON.stringify({ rescue_email: rescueEmail }) });
+      if (!res.ok) throw new Error('Sync failed');
       return await res.json();
     },
     onSuccess: () => {

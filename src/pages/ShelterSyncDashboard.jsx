@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { base44 } from '@/api/supabaseClient';
+import { base44, supabase } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -189,11 +189,13 @@ export default function ShelterSyncDashboard() {
     try {
       const platformMap = { ShelterLuv: 'shelterluv', Petfinder: 'petfinder', 'Adopt-a-Pet': 'adoptapet' };
       const platform = platformMap[conn.software_platform] || conn.software_platform?.toLowerCase();
-      await fetch('/api/cron-sync', {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/cron-sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token}` },
         body: JSON.stringify({ connection_id: conn.id, platform })
       });
+      if (!res.ok) throw new Error(`server returned ${res.status}`);
       toast.success(`Sync triggered for ${conn.shelter_name}!`);
       queryClient.invalidateQueries({ queryKey: ['shelter-connections'] });
       queryClient.invalidateQueries({ queryKey: ['pets-sync-dashboard'] });
