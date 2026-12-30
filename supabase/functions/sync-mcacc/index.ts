@@ -32,18 +32,24 @@ function extractText(html: string, selector: string): string {
 function parseListPage(html: string): Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string; base64Image: string | null }> {
   const pets: Array<{ id: string; name: string; href: string; priorityType: string; age: string; sex: string; location: string; deadline: string; base64Image: string | null }> = [];
 
+  // Extract all base64 images up front (indexed by order) — avoids huge strings inside per-card regex
+  const allImages: string[] = [];
+  const imgRegex = /src="(data:image\/[^;]+;base64,[^"]+)"/g;
+  let imgM;
+  while ((imgM = imgRegex.exec(html)) !== null) allImages.push(imgM[1]);
+
+  // Strip base64 src values so per-card regex doesn't choke on 200KB strings
+  const stripped = html.replace(/src="data:image\/[^"]+"/g, 'src="__IMG__"');
+
   const cardRegex = /<li[^>]*class="[^"]*dogCard[^"]*"[^>]*>([\s\S]*?)<\/li>/g;
   let cardMatch;
-  while ((cardMatch = cardRegex.exec(html)) !== null) {
+  let cardIndex = 0;
+  while ((cardMatch = cardRegex.exec(stripped)) !== null) {
     const card = cardMatch[1];
 
     const hrefMatch = card.match(/href="([^"]+)"/);
     const href = hrefMatch ? hrefMatch[1] : '';
     if (!href) continue;
-
-    // Extract base64 image from the card
-    const imgMatch = card.match(/src="(data:image\/[^;]+;base64,[^"]+)"/);
-    const base64Image = imgMatch ? imgMatch[1] : null;
 
     const spanTexts: string[] = [];
     const spanRegex = /<span[^>]*>([\s\S]*?)<\/span>/g;
@@ -62,7 +68,8 @@ function parseListPage(html: string): Array<{ id: string; name: string; href: st
     const deadline = spanTexts[7] || '';
 
     if (animalId && name) {
-      pets.push({ id: animalId, name, href, priorityType, age, sex, location, deadline, base64Image });
+      pets.push({ id: animalId, name, href, priorityType, age, sex, location, deadline, base64Image: allImages[cardIndex] || null });
+      cardIndex++;
     }
   }
 
