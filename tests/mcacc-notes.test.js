@@ -41,6 +41,8 @@ test('flags bites from the record or from quoted notes', () => {
   const d = parseDetail(html);
   assert.equal(parseSummary(reply(), d).flags.bite_flag, false);
   assert.equal(parseSummary(reply({ bit_someone: 'yes', evidence: { bit_someone: 'made up quote' } }), d).flags.bite_flag, false);
-  assert.equal(parseSummary(reply({ bit_someone: 'yes', evidence: { bit_someone: 'Needs outlet' } }), d).flags.bite_flag, true);
+  assert.equal(parseSummary(reply({ bit_someone: 'yes', evidence: { bit_someone: 'Needs outlet' } }), d).flags.bite_flag, false);
+  const bit = { ...d, notes: `${d.notes}\nOwner says he bit a child` };
+  assert.equal(parseSummary(reply({ bit_someone: 'yes', evidence: { bit_someone: 'he bit a child' } }), bit).flags.bite_flag, true);
   assert.equal(parseSummary(reply(), { ...d, facts: { ...d.facts, bite_history: '12/13/2026 PUNCTURE' } }).flags.bite_flag, true);
 });

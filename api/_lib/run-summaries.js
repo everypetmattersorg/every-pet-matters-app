@@ -45,8 +45,8 @@ async function summarizeOne(db, source, pet, dryRun) {
   const usage = [draft.usage, checked.usage];
   // If either read says no foster, keep the warning
   if (first.flags.foster_status === 'not_allowed') flags.foster_status = 'not_allowed';
-  // Same for bites
-  if (first.flags.bite_flag) flags.bite_flag = true;
+  // A bite tag can cost an animal a home: without an official record, both reads must find the bite
+  if (!first.flags.bite_flag) flags.bite_flag = false;
   if (dropped.length) console.warn('summarize: unsupported flags dropped', pet.source_id, dropped.join(','));
 
   const { facts } = detail;
