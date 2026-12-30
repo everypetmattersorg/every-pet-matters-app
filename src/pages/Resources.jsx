@@ -3,7 +3,7 @@ import { HERO_COLORS } from "@/lib/heroConfig";
 import { base44 } from '@/api/supabaseClient';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, BookOpen, Building2, MapPin, Loader2, LayoutGrid, Map, Users, ExternalLink, CheckCircle2 } from "lucide-react";
+import { PlusCircle, BookOpen, Building2, MapPin, Loader2, LayoutGrid, Map, Users, ExternalLink, CheckCircle2, Globe } from "lucide-react";
 import ResourceApprovalPanel from "@/components/admin/ResourceApprovalPanel";
 import ResourceArticleCard from "@/components/resources/ResourceArticleCard";
 import OrgCard from "@/components/resources/OrgCard";
@@ -14,7 +14,8 @@ import ArticleModal from "@/components/resources/ArticleModal";
 const TABS = [
 { key: "articles", label: "Articles & Guides", icon: BookOpen },
 { key: "organizations", label: "Local Organizations", icon: Building2 },
-{ key: "social", label: "Social Media Groups", icon: Users }];
+{ key: "social", label: "Social Media Groups", icon: Users },
+{ key: "websites", label: "Websites", icon: Globe }];
 
 
 export default function Resources() {
@@ -63,6 +64,7 @@ export default function Resources() {
   const articles = applyLocationFilter(resources.filter((r) => r.category === "article" && r.is_published !== false && r.status === "approved"));
   const orgs = applyLocationFilter(resources.filter((r) => r.category === "organization" && r.is_published !== false && r.status === "approved"));
   const socialGroups = applyLocationFilter(resources.filter((r) => r.category === "social_group" && r.is_published !== false && r.status === "approved"));
+  const websites = resources.filter((r) => r.category === "website" && r.is_published !== false && r.status === "approved");
 
   return (
     <div className="min-h-screen from-slate-50 via-white to-violet-50 bg-[hsl(var(--background))]">
@@ -241,6 +243,48 @@ export default function Resources() {
                   </div>
                 );
               })}
+            </div>
+          }
+        </div> :
+        tab === "websites" ?
+        <div>
+          {websites.length === 0 ?
+          <div className="text-center py-20">
+              <div className="text-5xl mb-3">🌐</div>
+              <p className="text-slate-500">No websites listed yet. Add the first one!</p>
+            </div> :
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {websites.map((w) => (
+                <div key={w.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col gap-3 hover:shadow-md transition-shadow">
+                  <div className="flex items-start gap-3">
+                    {w.image_url ? (
+                      <img src={w.image_url} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-slate-100" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Globe className="w-5 h-5 text-primary" />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-slate-800 text-sm leading-snug">{w.title}</h3>
+                      {w.url && (
+                        <p className="text-xs text-slate-400 truncate">{w.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
+                      )}
+                    </div>
+                  </div>
+                  {w.summary && <p className="text-xs text-slate-500 leading-relaxed">{w.summary}</p>}
+                  {w.tags?.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {w.tags.map((tag) => <span key={tag} className="text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">{tag}</span>)}
+                    </div>
+                  )}
+                  {w.url && (
+                    <a href={w.url} target="_blank" rel="noopener noreferrer"
+                      className="mt-auto inline-flex items-center gap-1.5 text-xs font-medium text-white px-3 py-1.5 rounded-lg" style={{ backgroundColor: '#b1511d' }}>
+                      <ExternalLink className="w-3.5 h-3.5" /> visit site
+                    </a>
+                  )}
+                </div>
+              ))}
             </div>
           }
         </div> :
