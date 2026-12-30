@@ -49,7 +49,8 @@ function PetSuggestionCard({ pet }) {
   return (
     <Link
       to={createPageUrl(`PetDetails?id=${pet.id}`)}
-      className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-2 hover:border-rose-300 hover:bg-rose-50 transition-colors"
+      className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl p-2 hover:bg-[#FAF5F0] transition-colors"
+      style={{ '--tw-border-opacity': 1 }}
     >
       {pet.photo_url ? (
         <img src={pet.photo_url} alt={pet.name} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
@@ -98,7 +99,8 @@ function PetSuggestionsMessage({ suggestion }) {
       {pets.map(pet => <PetSuggestionCard key={pet.id} pet={pet} />)}
       <Link
         to={createPageUrl('Home')}
-        className="block text-center text-xs text-rose-600 font-medium hover:underline mt-1"
+        className="block text-center text-xs font-medium hover:underline mt-1"
+        style={{ color: '#2B5242' }}
       >
         View all listings →
       </Link>
@@ -190,7 +192,8 @@ export default function ChatBot() {
       {/* Floating button */}
       <button
         onClick={handleOpen}
-        className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-rose-500 to-rose-600 text-white shadow-xl shadow-rose-500/40 flex items-center justify-center hover:scale-105 transition-transform ${pulse ? 'animate-bounce' : ''}`}
+        className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full text-white shadow-xl flex items-center justify-center hover:scale-105 transition-transform ${pulse ? 'animate-bounce' : ''}`}
+        style={{ background: '#2B5242', boxShadow: '0 8px 24px rgba(43,82,66,0.35)' }}
         aria-label="Open chat"
       >
         {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
@@ -203,13 +206,13 @@ export default function ChatBot() {
       {open && (
         <div className="fixed bottom-24 right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-100" style={{ height: '500px' }}>
           {/* Header */}
-          <div className="bg-gradient-to-r from-rose-500 to-rose-600 px-4 py-3 flex items-center gap-3 flex-shrink-0">
+          <div className="px-4 py-3 flex items-center gap-3 flex-shrink-0" style={{ background: '#2B5242' }}>
             <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
               <Bot className="w-4 h-4 text-white" />
             </div>
             <div>
               <p className="text-white font-semibold text-sm">PetFinder Assistant</p>
-              <p className="text-rose-100 text-xs">Always here to help</p>
+              <p className="text-xs" style={{ color: '#EAB308' }}>Always here to help</p>
             </div>
           </div>
 
@@ -218,11 +221,12 @@ export default function ChatBot() {
             {messages.map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[85%] space-y-2 ${msg.role === 'user' ? 'items-end flex flex-col' : ''}`}>
-                  <div className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                    msg.role === 'user'
-                      ? 'bg-rose-500 text-white rounded-br-sm'
-                      : 'bg-slate-100 text-slate-800 rounded-bl-sm'
-                  }`}>
+                  <div
+                    className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                      msg.role === 'user' ? 'text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'
+                    }`}
+                    style={msg.role === 'user' ? { background: '#2B5242' } : {}}
+                  >
                     {msg.content}
                   </div>
                   {msg.petSuggestion && (
@@ -250,7 +254,8 @@ export default function ChatBot() {
                 <button
                   key={q}
                   onClick={() => sendMessage(q)}
-                  className="text-xs px-3 py-1.5 rounded-full border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors"
+                  className="text-xs px-3 py-1.5 rounded-full border transition-colors hover:opacity-90"
+                  style={{ borderColor: '#2B5242', color: '#2B5242', background: '#FAF5F0' }}
                 >
                   {q}
                 </button>
@@ -272,7 +277,8 @@ export default function ChatBot() {
               size="icon"
               onClick={() => sendMessage()}
               disabled={loading || !input.trim()}
-              className="h-10 w-10 rounded-xl bg-rose-500 hover:bg-rose-600 flex-shrink-0"
+              className="h-10 w-10 rounded-xl flex-shrink-0 hover:opacity-90"
+              style={{ background: '#2B5242' }}
             >
               <Send className="w-4 h-4" />
             </Button>
