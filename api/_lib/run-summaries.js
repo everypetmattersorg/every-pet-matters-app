@@ -56,6 +56,7 @@ async function summarizeOne(db, source, pet, dryRun) {
     notes_hash: hash,
     ...factColumns(facts),
     ...flags,
+    ...source.extraColumns?.(pet, flags),
   };
   if (dryRun) return { name: pet.name, source_id: pet.source_id, update, dropped, incidents, draft: first.summary, notes_length: detail.notes.length, usage };
 
@@ -64,7 +65,7 @@ async function summarizeOne(db, source, pet, dryRun) {
   return { name: pet.name, updated: true };
 }
 
-// source = { name, glossary, loadDetail(pet), findPets?(ids) }
+// source = { name, glossary, loadDetail(pet), findPets?(ids), extraColumns?(pet, flags) }
 export async function runSummaries(req, res, source) {
   const started = Date.now();
   // Preview deployments never save, so they can be tried without a login

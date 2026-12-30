@@ -32,6 +32,12 @@ const DESIGNATIONS = {
 };
 const SPECIES = { DOG: 'dog', CAT: 'cat', BIRD: 'bird', RABBIT: 'rabbit' };
 
+// Pima lists no deadlines, so the Urgent page shows its medical support animals and any with a bite history
+export function urgency(shelterLevel, biteFlag) {
+  const reasons = [shelterLevel === 'medical support' && 'Medical support', biteFlag && 'Bite history'].filter(Boolean);
+  return { is_urgent: reasons.length > 0, urgency_reason: reasons.join(', ') || null };
+}
+
 export const currentStay = (animalId, kennels) => kennels
   .filter((k) => k.animalId === animalId)
   .sort((a, b) => String(b.intakeDate).localeCompare(String(a.intakeDate)))[0];
@@ -51,7 +57,6 @@ export function toRecord(animal, stay) {
     rescue_website: `${BASE}/`,
     rescue_city: 'Tucson',
     rescue_state: 'AZ',
-    is_urgent: false,
     status: 'available',
     source: PACC_SOURCE,
     source_id: animal.animalId,

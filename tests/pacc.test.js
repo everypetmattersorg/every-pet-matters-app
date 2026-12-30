@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toRecord, parseAge, currentStay, buildDetail } from '../api/_lib/pacc.js';
+import { toRecord, parseAge, currentStay, buildDetail, urgency } from '../api/_lib/pacc.js';
 import { buildPrompt } from '../api/_lib/summary.js';
 
 const animal = { animalId: 'A881349', animalName: 'BEAR AKA DUNCAN*', animalType: 'DOG', animalBreed: 'LABRADOR RETR\\MIX', animalColor: 'BLACK\\WHITE', sex: 'N', ageNow: '1Y 10M' };
@@ -10,8 +10,13 @@ test('maps a portal animal', () => {
   assert.equal(r.breed, 'LABRADOR RETR/MIX');
   assert.equal(r.gender, 'male');
   assert.equal(r.shelter_level, 'rescue spotlight');
-  assert.deepEqual([r.age_years, r.age_months, r.is_urgent], [1, 10, false]);
+  assert.deepEqual([r.age_years, r.age_months], [1, 10]);
   assert.equal(toRecord({ ...animal, animalType: 'GUINEA PIG', sex: 'U' }).pet_type, 'other');
+});
+test('urgent means medical support or a bite history', () => {
+  assert.deepEqual(urgency('medical support', false), { is_urgent: true, urgency_reason: 'Medical support' });
+  assert.deepEqual(urgency('behavior support', true), { is_urgent: true, urgency_reason: 'Bite history' });
+  assert.deepEqual(urgency('behavior support', null), { is_urgent: false, urgency_reason: null });
 });
 test('ages', () => {
   assert.deepEqual(parseAge('8M'), { age_years: 0, age_months: 8 });

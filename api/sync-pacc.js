@@ -1,7 +1,7 @@
 // Lists every animal on Pima Animal Care Center's rescue portal, with photos.
 // Summaries of the notes are written afterwards by /api/summarize-pacc.
 import { db as getDb, isAdminOrCron } from './_lib/guard.js';
-import { PACC_SOURCE, listAnimals, paccGet } from './_lib/pacc.js';
+import { PACC_SOURCE, listAnimals, paccGet, urgency } from './_lib/pacc.js';
 
 export const config = { maxDuration: 300 };
 
@@ -40,12 +40,17 @@ export default async function handler(req, res) {
   const { data: saved } = await db.storage.from('uploads').list('pacc', { limit: 1000 });
   const savedSizes = new Map((saved || []).map((f) => [f.name, f.metadata?.size]));
 
+  // Bite tags come from the summaries, so carry over what was found last time
+  const { data: tagged, error: tagError } = await db.from('adoptable_pets').select('source_id').eq('source', PACC_SOURCE).eq('bite_flag', true);
+  if (tagError) return res.status(500).json({ error: tagError.message });
+  const bitten = new Set(tagged.map((r) => r.source_id));
+
   const errors = [];
   let upserted = 0;
   const queue = [...animals];
   await Promise.all(Array.from({ length: 5 }, async () => {
     for (let pet = queue.shift(); pet; pet = queue.shift()) {
-      const record = { ...pet, updated_date: new Date().toISOString() };
+      const record = { ...pet, ...urgency(pet.shelter_level, bitten.has(pet.source_id)), updated_date: new Date().toISOString() };
       try {
         const photo = await savePhoto(db, pet.source_id, savedSizes);
         if (photo) record.photo_url = photo;
