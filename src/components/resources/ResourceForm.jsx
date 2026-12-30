@@ -33,6 +33,8 @@ export default function ResourceForm({ onSaved, onClose }) {
     org_services: [],
     group_platform: "",
     group_url: "",
+    url: "",
+    image_url: "",
     is_published: true,
   });
   const [saving, setSaving] = useState(false);
@@ -90,6 +92,7 @@ export default function ResourceForm({ onSaved, onClose }) {
                 <SelectItem value="article">Blog / Article</SelectItem>
                 <SelectItem value="organization">Local Organization</SelectItem>
                 <SelectItem value="social_group">Social Media Group</SelectItem>
+                <SelectItem value="website">Website</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -211,6 +214,23 @@ export default function ResourceForm({ onSaved, onClose }) {
              <div>
                <Label>Group URL</Label>
                <Input className="mt-1" value={form.group_url} onChange={e => set("group_url", e.target.value)} placeholder="https://..." style={{ textTransform: 'lowercase' }} />
+             </div>
+           </>
+          )}
+
+          {form.category === "website" && (
+           <>
+             <div>
+               <Label>Website URL *</Label>
+               <Input required className="mt-1" value={form.url} onChange={e => set("url", e.target.value)} placeholder="https://..." style={{ textTransform: 'lowercase' }} />
+             </div>
+             <div>
+               <Label>Logo / Image URL</Label>
+               <Input className="mt-1" value={form.image_url} onChange={e => set("image_url", e.target.value)} placeholder="https://... (optional)" style={{ textTransform: 'lowercase' }} />
+             </div>
+             <div>
+               <Label>Tags (comma-separated)</Label>
+               <Input className="mt-1" value={form.tags} onChange={e => set("tags", e.target.value)} placeholder="e.g. rescue, adoption, training" style={{ textTransform: 'lowercase' }} />
              </div>
            </>
           )}
