@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { X, Loader2, Upload } from "lucide-react";
+import { toast } from "sonner";
 
 const ORG_SERVICE_OPTIONS = [
   "Low-cost vet care", "Free vet care", "Pet food bank", "Pet supplies",
@@ -65,15 +66,22 @@ export default function ResourceForm({ onSaved, onClose }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    const data = {
-      ...form,
-      tags: form.tags ? form.tags.split(",").map(t => t.trim()).filter(Boolean) : [],
-      status: "pending",
-      submitted_by_email: user?.email,
-      submitted_by_name: user?.full_name || user?.email.split("@")[0],
-    };
-    await base44.entities.Resource.create(data);
-    onSaved();
+    try {
+      const data = {
+        ...form,
+        tags: form.tags ? form.tags.split(",").map(t => t.trim()).filter(Boolean) : [],
+        status: "pending",
+        submitted_by_email: user?.email,
+        submitted_by_name: user?.full_name || user?.email?.split("@")[0],
+      };
+      await base44.entities.Resource.create(data);
+      onSaved();
+    } catch (err) {
+      console.error("Failed to save resource:", err);
+      toast.error("Failed to save resource. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
