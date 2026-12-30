@@ -3,10 +3,9 @@ import { HERO_COLORS } from "@/lib/heroConfig";
 import { base44 } from '@/api/supabaseClient';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, BookOpen, Building2, MapPin, Loader2, LayoutGrid, Map, Users, ExternalLink, CheckCircle2, Globe, Pencil, Trash2 } from "lucide-react";
+import { PlusCircle, MapPin, Loader2, LayoutGrid, Map, CheckCircle2, Pencil, Trash2, BookOpen, Building2, Users, Globe } from "lucide-react";
 import ResourceApprovalPanel from "@/components/admin/ResourceApprovalPanel";
-import ResourceArticleCard from "@/components/resources/ResourceArticleCard";
-import OrgCard from "@/components/resources/OrgCard";
+import ResourceCard from "@/components/resources/ResourceCard";
 import OrgMapView from "@/components/resources/OrgMapView";
 import ResourceForm from "@/components/resources/ResourceForm";
 import ArticleModal from "@/components/resources/ArticleModal";
@@ -192,172 +191,69 @@ export default function Resources() {
         <div className="flex justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-violet-400" />
           </div> :
-        tab === "articles" ?
-        articles.length === 0 ?
-        <div className="text-center py-20">
-              <div className="text-5xl mb-3">📄</div>
-              <p className="text-slate-500">No articles yet. Add the first one!</p>
-            </div> :
+        (() => {
+          const items =
+            tab === "articles" ? articles :
+            tab === "social" ? socialGroups :
+            tab === "websites" ? websites :
+            orgs;
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {articles.map((r) =>
-          <ResourceArticleCard key={r.id} resource={r} onClick={() => setSelectedArticle(r)}
-            onEdit={canManage(r) ? () => setEditingResource(r) : undefined}
-            onDelete={canManage(r) ? () => handleDelete(r) : undefined} />
-          )}
-            </div> :
+          const empty =
+            tab === "articles" ? "No articles yet. Add the first one!" :
+            tab === "social" ? "No social groups listed yet. Add the first one!" :
+            tab === "websites" ? "No websites listed yet. Add the first one!" :
+            "No organizations listed yet. Add the first one!";
 
-
-        tab === "social" ?
-        <div>
-          {socialGroups.length === 0 ?
-          <div className="text-center py-20">
-              <div className="text-5xl mb-3">💬</div>
-              <p className="text-slate-500">No social groups listed yet. Add the first one!</p>
-            </div> :
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {socialGroups.map((g) => {
-                const platformColors = {
-                  facebook: 'bg-blue-100 text-blue-700',
-                  nextdoor: 'bg-green-100 text-green-700',
-                  reddit: 'bg-orange-100 text-orange-700',
-                  discord: 'bg-indigo-100 text-indigo-700',
-                  slack: 'bg-purple-100 text-purple-700',
-                  other: 'bg-slate-100 text-slate-600'
-                };
-                const colorClass = platformColors[g.group_platform] || platformColors.other;
-                return (
-                  <div key={g.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col gap-3 hover:shadow-md transition-shadow">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-semibold text-slate-800 text-sm leading-snug">{g.title}</h3>
-                      {g.group_platform && (
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize flex-shrink-0 ${colorClass}`}>
-                          {g.group_platform}
-                        </span>
-                      )}
-                    </div>
-                    {g.summary && <p className="text-xs text-slate-500 leading-relaxed">{g.summary}</p>}
-                    {g.group_member_count && (
-                      <p className="text-xs text-slate-400 flex items-center gap-1"><Users className="w-3 h-3" /> ~{g.group_member_count.toLocaleString()} members</p>
-                    )}
-                    {g.tags?.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {g.tags.map((tag) => <span key={tag} className="text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">{tag}</span>)}
-                      </div>
-                    )}
-                    <div className="mt-auto flex items-center gap-2">
-                      {g.group_url && (
-                        <a href={g.group_url} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-white px-3 py-1.5 rounded-lg" style={{ backgroundColor: '#b1511d' }}>
-                          <ExternalLink className="w-3.5 h-3.5" /> join group
-                        </a>
-                      )}
-                      {canManage(g) && (
-                        <>
-                          <button onClick={() => setEditingResource(g)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><Pencil className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => handleDelete(g)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+          if (items.length === 0) return (
+            <div className="text-center py-20">
+              <p className="text-slate-500">{empty}</p>
             </div>
-          }
-        </div> :
-        tab === "websites" ?
-        <div>
-          {websites.length === 0 ?
-          <div className="text-center py-20">
-              <div className="text-5xl mb-3">🌐</div>
-              <p className="text-slate-500">No websites listed yet. Add the first one!</p>
-            </div> :
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {websites.map((w) => (
-                <div key={w.id} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col gap-3 hover:shadow-md transition-shadow">
-                  <div className="flex items-start gap-3">
-                    {w.photo_url ? (
-                      <img src={w.photo_url} alt="" className="w-10 h-10 rounded-lg object-cover flex-shrink-0 border border-slate-100" />
-                    ) : (
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <Globe className="w-5 h-5 text-primary" />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-slate-800 text-sm leading-snug">{w.title}</h3>
-                      {w.url && (
-                        <p className="text-xs text-slate-400 truncate">{w.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</p>
-                      )}
-                    </div>
-                  </div>
-                  {w.summary && <p className="text-xs text-slate-500 leading-relaxed">{w.summary}</p>}
-                  {w.tags?.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {w.tags.map((tag) => <span key={tag} className="text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">{tag}</span>)}
-                    </div>
-                  )}
-                  <div className="mt-auto flex items-center gap-2">
-                    {w.url && (
-                      <a href={w.url} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-white px-3 py-1.5 rounded-lg" style={{ backgroundColor: '#b1511d' }}>
-                        <ExternalLink className="w-3.5 h-3.5" /> visit site
-                      </a>
-                    )}
-                    {canManage(w) && (
-                      <>
-                        <button onClick={() => setEditingResource(w)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><Pencil className="w-3.5 h-3.5" /></button>
-                        <button onClick={() => handleDelete(w)} className="p-1.5 rounded-lg hover:bg-red-50 text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
-                      </>
-                    )}
-                  </div>
+          );
+
+          if (tab === "organizations") return (
+            <>
+              <div className="flex items-center justify-between mb-5">
+                <p className="text-sm text-slate-500">{orgs.length} organization{orgs.length !== 1 ? "s" : ""} listed</p>
+                <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
+                  <button onClick={() => setOrgView("list")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${orgView === "list" ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>
+                    <LayoutGrid className="w-4 h-4" /> List
+                  </button>
+                  <button onClick={() => setOrgView("map")} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${orgView === "map" ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>
+                    <Map className="w-4 h-4" /> Map
+                  </button>
                 </div>
+              </div>
+              {orgView === "map" ? (
+                <>
+                  <div className="flex items-center gap-2 text-sm text-slate-500 mb-3">
+                    <MapPin className="w-4 h-4" />
+                    <span>{orgs.filter(o => o.latitude && o.longitude).length} of {orgs.length} organization(s) have map coordinates</span>
+                  </div>
+                  <OrgMapView orgs={orgs} />
+                </>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {orgs.map(r => (
+                    <ResourceCard key={r.id} resource={r}
+                      onEdit={canManage(r) ? () => setEditingResource(r) : undefined}
+                      onDelete={canManage(r) ? () => handleDelete(r) : undefined} />
+                  ))}
+                </div>
+              )}
+            </>
+          );
+
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {items.map(r => (
+                <ResourceCard key={r.id} resource={r}
+                  onClick={tab === "articles" ? () => setSelectedArticle(r) : undefined}
+                  onEdit={canManage(r) ? () => setEditingResource(r) : undefined}
+                  onDelete={canManage(r) ? () => handleDelete(r) : undefined} />
               ))}
             </div>
-          }
-        </div> :
-        <>
-            {orgs.length === 0 ?
-          <div className="text-center py-20">
-                <div className="text-5xl mb-3">🏢</div>
-                <p className="text-slate-500">No organizations listed yet. Add the first one!</p>
-              </div> :
-          <>
-                {/* View toggle */}
-                <div className="flex items-center justify-between mb-5">
-                  <p className="text-sm text-slate-500">{orgs.length} organization{orgs.length !== 1 ? "s" : ""} listed</p>
-                  <div className="flex gap-1 bg-slate-100 p-1 rounded-xl">
-                    <button
-                  onClick={() => setOrgView("list")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${orgView === "list" ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>
-                  
-                      <LayoutGrid className="w-4 h-4" /> List
-                    </button>
-                    <button
-                  onClick={() => setOrgView("map")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${orgView === "map" ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"}`}>
-                  
-                      <Map className="w-4 h-4" /> Map
-                    </button>
-                  </div>
-                </div>
-
-                {orgView === "map" ?
-            <>
-                    <div className="flex items-center gap-2 text-sm text-slate-500 mb-3">
-                      <MapPin className="w-4 h-4" />
-                      <span>{orgs.filter((o) => o.latitude && o.longitude).length} of {orgs.length} organization(s) have map coordinates</span>
-                    </div>
-                    <OrgMapView orgs={orgs} />
-                  </> :
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {orgs.map((r) => <OrgCard key={r.id} resource={r} />)}
-                  </div>
-            }
-              </>
-          }
-          </>
-        }
+          );
+        })()
       </div>
 
       {showForm &&
