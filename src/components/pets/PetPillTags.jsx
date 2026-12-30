@@ -7,9 +7,12 @@ export default function PetPillTags({ pet, source = 'adoptable' }) {
     if (pet.good_with_kids)  tags.push({ label: '👶 kids ok',    color: 'bg-green-500' });
     if (pet.good_with_dogs)  tags.push({ label: '🐕 dogs ok',    color: 'bg-blue-500' });
     if (pet.good_with_cats)  tags.push({ label: '🐱 cats ok',    color: 'bg-purple-500' });
-    if (pet.energy_level === 'low')    tags.push({ label: '😌 low energy',  color: 'bg-slate-500' });
-    if (pet.energy_level === 'medium') tags.push({ label: '⚡ med energy',  color: 'bg-amber-500' });
-    if (pet.energy_level === 'high')   tags.push({ label: '🔥 high energy', color: 'bg-orange-500' });
+    // Left off urgent pets to keep the tags to what matters most
+    if (!pet.is_urgent) {
+      if (pet.energy_level === 'low')    tags.push({ label: '😌 low energy',  color: 'bg-slate-500' });
+      if (pet.energy_level === 'medium') tags.push({ label: '⚡ med energy',  color: 'bg-amber-500' });
+      if (pet.energy_level === 'high')   tags.push({ label: '🔥 high energy', color: 'bg-orange-500' });
+    }
   } else {
     // Pet entity (lost/found/synced)
     if (pet.vaccinated)       tags.push({ label: '💉 vaccinated',      color: 'bg-green-500' });

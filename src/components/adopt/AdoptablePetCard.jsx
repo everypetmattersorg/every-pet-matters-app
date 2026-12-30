@@ -165,7 +165,7 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
             {pet.size && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full capitalize" style={{ background: '#f0ece8', color: '#444' }}>{pet.size}</span>
             )}
-            {pet.energy_level && (
+            {pet.energy_level && !pet.is_urgent && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full capitalize" style={{ background: '#f0ece8', color: '#444' }}>{pet.energy_level} energy</span>
             )}
             {pet.adoption_fee && (
