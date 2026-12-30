@@ -1,6 +1,18 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const PRIORITY_URL = 'https://apps.pets.maricopa.gov/Priority/';
+const PRIORITY_API_URL = 'https://apps.pets.maricopa.gov/priority/Home/AnimalGrid';
+const PRIORITY_SUBMISSION = JSON.stringify({
+  TypeChoice: 'DOG',
+  SizeChoice: 'Any Size',
+  BreedChoice: 'Any Breed',
+  AgeChoice: 'Any Age',
+  GenderChoice: 'Any Gender',
+  ReasonChoice: 'Any Reason',
+  AnimalName: 'Any Animal',
+  AnimalId: 'Any ID',
+  KennelNumber: 'Any Kennel',
+  ShelterChoice: 'Any Shelter',
+});
 const DETAIL_BASE = 'https://apps.pets.maricopa.gov/priority/Details/';
 const SOURCE = 'MCACC Priority';
 
@@ -176,7 +188,7 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
       rescue_needed: true,
       notes,
       description: notes,
-      adoption_status: 'available',
+      adoption_status: 'Available',
       updated_date: new Date().toISOString(),
     };
     if (photo_url) record.photo_url = photo_url;
@@ -228,7 +240,12 @@ Deno.serve(async (req) => {
 
   try {
     console.log('sync-mcacc: fetching priority list...');
-    const listHtml = await fetchWithRetry(PRIORITY_URL);
+    const params = new URLSearchParams({
+      submissionObj: PRIORITY_SUBMISSION,
+      pageNumber: '0',
+      env: 'https://apps.pets.maricopa.gov/priority/',
+    });
+    const listHtml = await fetchWithRetry(`${PRIORITY_API_URL}?${params}`);
     const pets = parseListPage(listHtml);
     console.log(`sync-mcacc: found ${pets.length} dogs`);
 
