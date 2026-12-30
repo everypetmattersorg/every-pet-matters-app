@@ -171,12 +171,12 @@ function ShelterPetCard({ pet, onEdit }) {
 
 }
 
-const VALID_TABS = ['manage', 'applications', 'transfers', 'foster', 'ai-assistant', 'my-pets', 'profile'];
+const VALID_TABS = ['setup', 'manage', 'profile', 'my-pets', 'transfers', 'applications', 'foster', 'ai-assistant'];
 
 export default function ShelterPortal() {
   const [activeTab, setActiveTab] = useState(() => {
     const hash = window.location.hash.replace('#', '');
-    return VALID_TABS.includes(hash) ? hash : 'manage';
+    return VALID_TABS.includes(hash) ? (hash === 'manage' ? 'setup' : hash) : 'setup';
   });
 
   useEffect(() => {
@@ -471,7 +471,7 @@ export default function ShelterPortal() {
               onClick={() => {
                 setShowDetailsSection(true);
                 setShowConnectSection(true);
-                setTimeout(() => document.querySelector('[data-radix-collection-item][value="manage"]')?.click(), 50);
+                setTimeout(() => document.querySelector('[data-radix-collection-item][value="setup"]')?.click(), 50);
                 setTimeout(() => document.querySelector('.border.rounded-xl')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
               }}
             >
@@ -486,13 +486,13 @@ export default function ShelterPortal() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
           <div className="overflow-x-auto -mx-3 sm:mx-0 px-3 sm:px-0">
             <TabsList className="flex w-max sm:w-full gap-1 p-1.5 rounded-lg bg-[hsl(var(--background))] [&>button[data-state=active]]:bg-[#b1511d] [&>button[data-state=active]]:text-white [&>button]:hover:bg-slate-100 [&>button[data-state=active]]:hover:bg-[#a03f17]">
-              <TabsTrigger value="manage" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Manage</TabsTrigger>
-              <TabsTrigger value="applications" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Applications</TabsTrigger>
-              <TabsTrigger value="transfers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Transport</TabsTrigger>
-              <TabsTrigger value="foster" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Fosters</TabsTrigger>
-              <TabsTrigger value="ai-assistant" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">assistant</TabsTrigger>
-              <TabsTrigger value="my-pets" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">My Pets</TabsTrigger>
+              <TabsTrigger value="setup" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Setup</TabsTrigger>
               <TabsTrigger value="profile" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Rescue Profile</TabsTrigger>
+              <TabsTrigger value="my-pets" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">My Pets</TabsTrigger>
+              <TabsTrigger value="transfers" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Transport</TabsTrigger>
+              <TabsTrigger value="applications" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Adoptions</TabsTrigger>
+              <TabsTrigger value="foster" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Fosters</TabsTrigger>
+              <TabsTrigger value="ai-assistant" className="px-3 py-2 whitespace-nowrap text-xs sm:text-sm">Assistant</TabsTrigger>
             </TabsList>
           </div>
 
@@ -511,7 +511,7 @@ export default function ShelterPortal() {
           </TabsContent>
 
           {/* Manage Tab */}
-          <TabsContent value="manage" className="space-y-8">
+          <TabsContent value="setup" className="space-y-8">
             {/* Shelter Details Manager Toggle */}
           <div className="border rounded-xl bg-white shadow-sm overflow-hidden mt-8">
           <button
