@@ -46,7 +46,7 @@ export default async function handler(req, res) {
     if (error) throw error;
 
     const { error: bellError } = await db().from('notifications').insert(INBOX.map((user_email) => ({
-      user_email, type: 'email', title: `[contact form] ${subject}`, message: `from: ${name} (${email})\n\n${message}`, is_read: false,
+      user_email, type: 'system', title: `[contact form] ${subject}`, message: `from: ${name} (${email})\n\n${message}`, is_read: false,
     })));
     if (bellError) console.error('contact notification failed:', bellError.message);
 

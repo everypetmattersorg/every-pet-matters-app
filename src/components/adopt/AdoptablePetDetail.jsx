@@ -10,6 +10,7 @@ import AddAdoptablePetForm from "./AddAdoptablePetForm";
 import PetSocialCaption from "./PetSocialCaption";
 import SharePetModal from "./SharePetModal";
 import AnimalId from "./AnimalId";
+import { mcaccAction } from "@/lib/mcaccAction";
 import ShelterSummary from "./ShelterSummary";
 
 // ── Media gallery ─────────────────────────────────────────────────────────────
@@ -452,6 +453,12 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
         {isOwnPet ? (
           <Button onClick={() => setIsEditing(true)} className="flex-1 rounded-full gap-1.5 text-white font-bold" style={{ background: '#0F3D1F' }}>
             <Edit className="w-4 h-4" /> edit listing
+          </Button>
+        ) : mcaccAction(pet) ? (
+          <Button asChild className="flex-1 rounded-full gap-1.5 text-white font-bold" style={{ background: '#0F3D1F' }}>
+            <a href={mcaccAction(pet).href} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="w-4 h-4" /> {mcaccAction(pet).label}
+            </a>
           </Button>
         ) : contact_email ? (
           <a

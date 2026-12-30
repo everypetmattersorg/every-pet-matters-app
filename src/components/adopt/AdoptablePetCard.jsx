@@ -10,12 +10,10 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import AdoptionApplicationForm from "@/components/adoption/AdoptionApplicationForm";
 import AnimalId from "./AnimalId";
-
-// Dogs on the MCACC priority list are placed through The Crazy Dog People, not our in-app form
-const MCACC_SOURCE = 'MCACC Priority';
-const MCACC_APPLY_URL = 'https://dogfoster.org/';
+import { mcaccAction } from "@/lib/mcaccAction";
 
 export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleCompare, shelterLocMap, rescue }) {
+  const mcacc = mcaccAction(pet);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [isFavorited, setIsFavorited] = useState(false);
@@ -186,15 +184,15 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
 
           {/* Actions */}
           <div className="flex gap-2 mt-auto pt-3 border-t relative" style={{ borderColor: '#f0ece8' }}>
-            {pet.source === MCACC_SOURCE ? (
+            {mcacc ? (
               <Button
                 asChild
                 className="flex-1 text-white text-xs h-8 font-bold rounded-full"
                 style={{ background: '#0F3D1F' }}
               >
-                <a href={pet.foster_status === 'not_allowed' ? pet.external_url : MCACC_APPLY_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                <a href={mcacc.href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
                   <ClipboardList className="w-3 h-3 mr-1" />
-                  {pet.foster_status === 'not_allowed' ? 'needs rescue partner' : 'apply to foster'}
+                  {mcacc.label}
                 </a>
               </Button>
             ) : rescueAcceptsApplications ? (
