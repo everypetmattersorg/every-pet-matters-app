@@ -53,7 +53,7 @@ export default function Urgent() {
     if (filters.good_with_cats === "no" && pet.good_with_cats) return false;
     if (filters.special_needs === "yes" && !pet.special_needs) return false;
     if (filters.special_needs === "no" && pet.special_needs) return false;
-      if (filters.availableForFoster && !pet.foster_url) return false;
+      if (filters.availableForFoster && !pet.foster_url && !pet.shelter_status?.toLowerCase().includes('foster')) return false;
       return true;
     })
     .sort((a, b) => {
