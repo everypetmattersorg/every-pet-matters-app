@@ -2,14 +2,14 @@
 // Runs after /api/sync-mcacc. Only calls the model when a dog's shelter page has changed.
 // ?dry_run=1 returns the summaries without saving anything.
 import { createClient } from '@supabase/supabase-js';
-import { parseDetail, notesHash, buildPrompt, parseSummary, summaryToText } from './_lib/mcacc-notes.js';
+import { parseDetail, notesHash, buildPrompt, buildCheckPrompt, parseSummary, summaryToText } from './_lib/mcacc-notes.js';
 
 export const config = { maxDuration: 300 };
 
 const SOURCE = 'MCACC Priority';
 const DETAIL_PREFIX = 'https://apps.pets.maricopa.gov/priority/Details/';
 const MODEL = process.env.MCACC_SUMMARY_MODEL || 'claude-haiku-5-5';
-const CONCURRENCY = 8;
+const CONCURRENCY = 10;
 
 async function isAllowed(req, db, dryRun) {
   // Preview deployments never save, so they can be tried without a login
@@ -49,8 +49,13 @@ async function summarizeDog(db, pet, dryRun) {
   const hash = notesHash(detail);
   if (!dryRun && pet.notes_hash === hash) return { name: pet.name, unchanged: true };
 
-  const { text, usage } = await askModel(buildPrompt(pet.name, detail));
-  const { summary, flags, dropped } = parseSummary(text, detail);
+  const draft = await askModel(buildPrompt(pet.name, detail));
+  const first = parseSummary(draft.text, detail);
+  const checked = await askModel(buildCheckPrompt(pet.name, detail, JSON.parse(draft.text.match(/\{[\s\S]*\}/)[0])));
+  const { summary, flags, dropped } = parseSummary(checked.text, detail);
+  const usage = [draft.usage, checked.usage];
+  // If either read says no foster, keep the warning
+  if (first.flags.foster_status === 'not_allowed') flags.foster_status = 'not_allowed';
   if (dropped.length) console.warn('summarize-mcacc: unsupported flags dropped', pet.source_id, dropped.join(','));
 
   const { facts } = detail;
@@ -66,7 +71,7 @@ async function summarizeDog(db, pet, dryRun) {
     bite_history: facts.bite_history,
     ...flags,
   };
-  if (dryRun) return { name: pet.name, source_id: pet.source_id, update, dropped, notes_length: detail.notes.length, usage };
+  if (dryRun) return { name: pet.name, source_id: pet.source_id, update, dropped, draft: first.summary, notes_length: detail.notes.length, usage };
 
   const { error } = await db.from('adoptable_pets').update(update).eq('id', pet.id);
   if (error) throw new Error(error.message);

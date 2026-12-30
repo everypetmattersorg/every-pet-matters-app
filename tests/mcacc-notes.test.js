@@ -16,7 +16,7 @@ test('reads facts and all notes', () => {
 });
 test('keeps quoted flags and drops ones the notes do not support', () => {
   const r = parseSummary(reply(), parseDetail(html));
-  assert.equal(r.flags.good_with_dogs, true);
+  assert.equal(r.flags.good_with_dogs, null);
   assert.equal(r.flags.foster_status, 'not_allowed');
   assert.equal(r.flags.energy_level, null);
   assert.equal(r.flags.good_with_kids, null);
@@ -25,6 +25,10 @@ test('keeps quoted flags and drops ones the notes do not support', () => {
 test('never marks a dog good with kids', () => {
   const r = parseSummary(reply({ kids: 'yes', evidence: { kids: 'NO AGGRESSION', dogs: '', energy: '', foster: '' } }), parseDetail(html));
   assert.equal(r.flags.good_with_kids, null);
+});
+test('keeps warnings about dogs', () => {
+  const r = parseSummary(reply({ dogs: 'no' }), parseDetail(html));
+  assert.equal(r.flags.good_with_dogs, false);
 });
 test('rejects a reply with a missing section', () => {
   assert.throws(() => parseSummary(reply({ safety: '' }), parseDetail(html)), /safety/);
