@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { base44 } from '@/api/supabaseClient';
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Loader2, ArrowLeft, FileText, Home, Truck } from "lucide-react";
+import { Loader2, ArrowLeft, FileText, Home, Truck, Settings } from "lucide-react";
 import FosterApplicationsTab from "@/components/dashboard/FosterApplicationsTab";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
@@ -15,6 +15,7 @@ import EnhancedApplicationsTab from "@/components/dashboard/EnhancedApplications
 import PerformanceMetrics from "@/components/dashboard/PerformanceMetrics";
 import UrgentPetsSection from "@/components/dashboard/UrgentPetsSection";
 import TransfersTab from "@/components/dashboard/TransfersTab";
+import RescueSettingsTab from "@/components/dashboard/RescueSettingsTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function RescueDashboard() {
@@ -117,7 +118,7 @@ export default function RescueDashboard() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Tabs Navigation */}
         <Tabs defaultValue="analytics" className="mb-8">
-          <TabsList className="grid w-full max-w-2xl grid-cols-4">
+          <TabsList className="grid w-full max-w-3xl grid-cols-5">
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
             <TabsTrigger value="applications" className="flex items-center gap-2">
               <FileText className="w-4 h-4" />
@@ -130,6 +131,10 @@ export default function RescueDashboard() {
             <TabsTrigger value="foster" className="flex items-center gap-2">
               <Home className="w-4 h-4" />
               <span className="hidden sm:inline">Fosters</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center gap-2">
+              <Settings className="w-4 h-4" />
+              <span className="hidden sm:inline">Settings</span>
             </TabsTrigger>
           </TabsList>
 
@@ -173,6 +178,13 @@ export default function RescueDashboard() {
           <TabsContent value="foster">
             <div className="bg-white rounded-2xl border border-slate-200 p-6">
               <FosterApplicationsTab rescueEmail={rescueEmail} currentUser={user} />
+            </div>
+          </TabsContent>
+
+          {/* Settings Tab */}
+          <TabsContent value="settings">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6">
+              <RescueSettingsTab rescueEmail={rescueEmail} />
             </div>
           </TabsContent>
         </Tabs>

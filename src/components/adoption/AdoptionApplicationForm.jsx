@@ -95,6 +95,17 @@ export default function AdoptionApplicationForm({ pet, rescue, onSubmitted, onCl
       setLoading(true);
       setError(null);
       await base44.entities.AdoptionApplication.create(formData);
+      // fire-and-forget email notification to rescue
+      fetch('/api/application-submitted', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'adopt',
+          application: formData,
+          rescue_email: rescue?.application_notification_email || rescue?.email,
+          rescue_name: rescue?.name,
+        }),
+      }).catch(() => {});
       if (onSubmitted) onSubmitted();
     } catch (err) {
       setError('Failed to submit application. Please try again.');

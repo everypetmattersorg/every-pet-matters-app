@@ -320,6 +320,7 @@ export default function Adopt() {
             key={pet.id}
             pet={pet}
             shelterLocMap={shelterLocMap}
+            rescue={rescues.find(r => r.email === pet.rescue_email || r.name === pet.rescue_name)}
             onSelect={() => setSelectedPet(pet)}
             isComparing={compareList.some((p) => p.id === pet.id)}
             onToggleCompare={(e) => {

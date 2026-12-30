@@ -1,4 +1,4 @@
-import { Heart, Share2, MapPin, GitCompare } from "lucide-react";
+import { Heart, Share2, MapPin, GitCompare, ClipboardList } from "lucide-react";
 import PetPillTags from "@/components/pets/PetPillTags";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,16 @@ import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/supabaseClient";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import AdoptionApplicationForm from "@/components/adoption/AdoptionApplicationForm";
 
-export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleCompare, shelterLocMap }) {
+export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleCompare, shelterLocMap, rescue }) {
   const [showShareMenu, setShowShareMenu] = useState(false);
+  const [showApplyModal, setShowApplyModal] = useState(false);
   const [isFavorited, setIsFavorited] = useState(false);
   const [user, setUser] = useState(null);
   const shareRef = useRef(null);
+
+  const rescueAcceptsApplications = rescue?.accept_adopt_applications !== false;
 
   useEffect(() => {
     base44.auth.me().then(u => {
@@ -177,14 +181,25 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
 
           {/* Actions */}
           <div className="flex gap-2 mt-auto pt-3 border-t relative" style={{ borderColor: '#f0ece8' }}>
-            <Button
-              className="flex-1 text-white text-xs h-8 font-bold rounded-full"
-              style={{ background: '#0F3D1F' }}
-              onClick={(e) => { e.stopPropagation(); onSelect(); }}
-            >
-              <Heart className="w-3 h-3 mr-1" />
-              adopt me
-            </Button>
+            {rescueAcceptsApplications ? (
+              <Button
+                className="flex-1 text-white text-xs h-8 font-bold rounded-full"
+                style={{ background: '#0F3D1F' }}
+                onClick={(e) => { e.stopPropagation(); setShowApplyModal(true); }}
+              >
+                <ClipboardList className="w-3 h-3 mr-1" />
+                apply to adopt
+              </Button>
+            ) : (
+              <Button
+                className="flex-1 text-white text-xs h-8 font-bold rounded-full"
+                style={{ background: '#0F3D1F' }}
+                onClick={(e) => { e.stopPropagation(); onSelect(); }}
+              >
+                <Heart className="w-3 h-3 mr-1" />
+                learn more
+              </Button>
+            )}
             <Button
               variant="outline"
               className="flex-1 text-xs h-8 rounded-full font-semibold"
@@ -197,6 +212,25 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
           </div>
         </CardContent>
       </Card>
+
+      {showApplyModal && (
+        <div
+          className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4"
+          onClick={() => setShowApplyModal(false)}
+        >
+          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+            <AdoptionApplicationForm
+              pet={pet}
+              rescue={rescue || { email: pet.rescue_email, name: pet.rescue_name }}
+              onSubmitted={() => {
+                setShowApplyModal(false);
+                toast.success('Application submitted! The rescue will be in touch.');
+              }}
+              onClose={() => setShowApplyModal(false)}
+            />
+          </div>
+        </div>
+      )}
 
       {showShareMenu && (
         <div

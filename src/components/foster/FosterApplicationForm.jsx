@@ -50,6 +50,16 @@ export default function FosterApplicationForm({ rescue, pet, onSuccess, onCancel
         status: "pending",
         messages: [],
       });
+      fetch('/api/application-submitted', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'foster',
+          application: { ...form, applicant_email: user?.email || '', pet_name: pet?.name || '' },
+          rescue_email: rescue?.application_notification_email || rescue?.email,
+          rescue_name: rescue?.name,
+        }),
+      }).catch(() => {});
       setSubmitted(true);
       if (onSuccess) onSuccess();
     } finally {
