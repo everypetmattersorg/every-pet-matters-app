@@ -17,6 +17,13 @@ const DETAIL_BASE = 'https://apps.pets.maricopa.gov/priority/Details/';
 const SOURCE = 'MCACC Priority';
 const MAX_PAGES = 10;
 
+// The list gives a kennel such as "East Shelter, Wing B - 182", not an address.
+// Addresses: https://www.maricopa.gov/220/Locations-Hours
+const SHELTERS = [
+  { match: /^east shelter/i, city: 'Mesa', address: '1920 S Lewis, Mesa, AZ 85210' },
+  { match: /^west shelter/i, city: 'Phoenix', address: '2500 S 27th Ave, Phoenix, AZ 85009' },
+];
+
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -198,6 +205,7 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
     const detailHtml = await fetchWithRetry(detailUrl);
     const detail = parseDetailPage(detailHtml);
     const deadline = detail.deadline_date || pet.deadline;
+    const shelter = SHELTERS.find(s => s.match.test(pet.location));
 
     // Upload image — prefer list-page thumbnail (already fetched), fall back to detail page
     let photo_url: string | null = null;
@@ -225,7 +233,9 @@ async function processDog(pet: ReturnType<typeof parseListPage>[0]): Promise<{ u
       rescue_email: 'animals@maricopa.gov',
       rescue_phone: '602-506-7387',
       rescue_website: 'https://www.maricopa.gov/1950/Animal-Care-Control',
-      rescue_city: pet.location || null,
+      rescue_city: shelter?.city ?? null,
+      rescue_address: shelter?.address ?? null,
+      kennel: pet.location || null,
       rescue_state: 'AZ',
       is_urgent: true,
       urgency_reason: `${pet.priorityType || 'Priority Placement'}${deadline ? ` — Deadline: ${deadline}` : ''}`,

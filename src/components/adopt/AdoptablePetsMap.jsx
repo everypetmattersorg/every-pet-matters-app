@@ -11,6 +11,8 @@ export default function AdoptablePetsMap({ pets = [], shelterLocMap = {}, onPetS
   const [mapsReady, setMapsReady] = useState(false);
 
   const getLocation = (pet) => {
+    // A full street address puts the pin on the shelter itself
+    if (pet.rescue_address) return { city: pet.rescue_address, state: '' };
     const shelterKey = (pet.rescue_name || pet.source || '').toLowerCase();
     if (shelterKey && shelterLocMap[shelterKey]) return shelterLocMap[shelterKey];
     if (pet.rescue_city || pet.rescue_state) {

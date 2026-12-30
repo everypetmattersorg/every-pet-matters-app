@@ -123,7 +123,7 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
   const contact_email = pet.rescue_email || pet.contact_email || shelterInfo.email;
   const contact_website = pet.rescue_website || pet.url || shelterInfo.website;
   const shelterName = pet.rescue_name || pet.source || shelterInfo.name;
-  const shelterLocation = [
+  const shelterLocation = pet.rescue_address || [
     pet.rescue_city || shelterInfo.city,
     pet.rescue_state || shelterInfo.state,
   ].filter(Boolean).join(', ');
@@ -257,6 +257,7 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
                     <span style={{ display: 'inline-block', width: 12, height: 12 }}>📍</span>{shelterLocation}
                   </p>
                 )}
+                {pet.kennel && <p className="text-xs mt-1" style={{ color: '#6b7280' }}>kennel: {pet.kennel}</p>}
               </div>
               <span className={`text-xs px-3 py-1 rounded-full font-bold pointer-events-none ${statusColors[currentStatus]}`}>
                 {statusLabels[currentStatus]}

@@ -84,7 +84,7 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
   const shelterInfo = shelterLocMap?.[shelterKey];
   const city = pet.rescue_city || shelterInfo?.city || '';
   const state = pet.rescue_state || shelterInfo?.state || '';
-  const location = city && state ? `${city}, ${state}` : city || state || pet.location || null;
+  const location = pet.rescue_address ? pet.rescue_address : city && state ? `${city}, ${state}` : city || state || pet.location || null;
 
   return (
     <div onClick={onSelect} className={`relative ${showShareMenu ? 'z-[100]' : ''}`}>

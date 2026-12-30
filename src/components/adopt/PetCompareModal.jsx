@@ -66,7 +66,7 @@ export default function PetCompareModal({ pets, onClose }) {
               <Row label="Good w/ Dogs" values={pets.map(p => p.good_with_dogs)} />
               <Row label="Good w/ Cats" values={pets.map(p => p.good_with_cats)} />
               <Row label="Adoption Fee" values={pets.map(p => p.adoption_fee !== undefined ? `$${p.adoption_fee}` : null)} />
-              <Row label="Location"    values={pets.map(p => [p.rescue_city, p.rescue_state].filter(Boolean).join(", ") || null)} />
+              <Row label="Location"    values={pets.map(p => p.rescue_address || [p.rescue_city, p.rescue_state].filter(Boolean).join(", ") || null)} />
             </tbody>
           </table>
         </div>

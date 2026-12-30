@@ -157,7 +157,8 @@ export default function PetDetails() {
   }
 
   // Resolved display values
-  const displayLocation = pet.location
+  const displayLocation = pet.rescue_address
+    || pet.location
     || (pet.rescue_city ? [pet.rescue_city, pet.rescue_state].filter(Boolean).join(', ') : null)
     || rescue?.address
     || (rescue?.city ? [rescue.city, rescue.state, rescue.zip].filter(Boolean).join(', ') : null);
