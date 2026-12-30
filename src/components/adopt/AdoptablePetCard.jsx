@@ -10,10 +10,10 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import AdoptionApplicationForm from "@/components/adoption/AdoptionApplicationForm";
 import AnimalId from "./AnimalId";
-import { mcaccAction } from "@/lib/mcaccAction";
+import { shelterAction } from "@/lib/shelterAction";
 
 export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleCompare, shelterLocMap, rescue }) {
-  const mcacc = mcaccAction(pet);
+  const action = shelterAction(pet);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [isFavorited, setIsFavorited] = useState(false);
@@ -171,6 +171,9 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
             {pet.adoption_fee && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: '#f0ece8', color: '#444' }}>${pet.adoption_fee} fee</span>
             )}
+            {pet.source === 'PACC Rescue Portal' && pet.shelter_level && (
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{ background: '#dcf0e4', color: '#27500A' }}>{pet.shelter_level}</span>
+            )}
             {pet.shelter_status && (
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full capitalize" style={{ background: '#dcf0e4', color: '#27500A' }}>{pet.shelter_status}</span>
             )}
@@ -184,15 +187,15 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
 
           {/* Actions */}
           <div className="flex gap-2 mt-auto pt-3 border-t relative" style={{ borderColor: '#f0ece8' }}>
-            {mcacc ? (
+            {action ? (
               <Button
                 asChild
                 className="flex-1 text-white text-xs h-8 font-bold rounded-full"
                 style={{ background: '#0F3D1F' }}
               >
-                <a href={mcacc.href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                <a href={action.href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
                   <ClipboardList className="w-3 h-3 mr-1" />
-                  {mcacc.label}
+                  {action.shortLabel || action.label}
                 </a>
               </Button>
             ) : rescueAcceptsApplications ? (

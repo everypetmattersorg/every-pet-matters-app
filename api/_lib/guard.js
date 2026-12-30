@@ -16,6 +16,15 @@ export async function getCaller(req) {
   return error ? null : data.user;
 }
 
+// Vercel's scheduled jobs, or a signed-in admin
+export async function isAdminOrCron(req) {
+  if (process.env.CRON_SECRET && req.headers.authorization === `Bearer ${process.env.CRON_SECRET}`) return true;
+  const user = await getCaller(req);
+  if (!user) return false;
+  const { data } = await db().from('profiles').select('role').eq('id', user.id).single();
+  return data?.role === 'admin';
+}
+
 // Visitors are counted by IP address, stored only as a hash
 export function visitorKey(req) {
   const ip = req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';

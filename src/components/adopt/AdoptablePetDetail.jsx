@@ -10,7 +10,7 @@ import AddAdoptablePetForm from "./AddAdoptablePetForm";
 import PetSocialCaption from "./PetSocialCaption";
 import SharePetModal from "./SharePetModal";
 import AnimalId from "./AnimalId";
-import { mcaccAction } from "@/lib/mcaccAction";
+import { shelterAction } from "@/lib/shelterAction";
 import ShelterSummary from "./ShelterSummary";
 
 // ── Media gallery ─────────────────────────────────────────────────────────────
@@ -273,6 +273,7 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
               {pet.spayed_neutered && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#dcf0e4', color: '#27500A' }}>spayed/neutered</span>}
               {pet.house_trained && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#dcf0e4', color: '#27500A' }}>house trained</span>}
               {pet.stipend_available && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#fce8dd', color: '#712B13' }}>stipend</span>}
+              {pet.source === 'PACC Rescue Portal' && pet.shelter_level && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#dcf0e4', color: '#27500A' }}>{pet.shelter_level}</span>}
               {pet.foster_url && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#fce8dd', color: '#712B13' }}>foster available</span>}
               {pet.special_needs && <span className="text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#fef3e0', color: '#633806' }}>special needs</span>}
               {pet.is_urgent && <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: '#b1511d', color: '#fff' }}>urgent</span>}
@@ -454,10 +455,10 @@ export default function AdoptablePetDetail({ pet, allPets = [], shelterLocMap = 
           <Button onClick={() => setIsEditing(true)} className="flex-1 rounded-full gap-1.5 text-white font-bold" style={{ background: '#0F3D1F' }}>
             <Edit className="w-4 h-4" /> edit listing
           </Button>
-        ) : mcaccAction(pet) ? (
+        ) : shelterAction(pet) ? (
           <Button asChild className="flex-1 rounded-full gap-1.5 text-white font-bold" style={{ background: '#0F3D1F' }}>
-            <a href={mcaccAction(pet).href} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="w-4 h-4" /> {mcaccAction(pet).label}
+            <a href={shelterAction(pet).href} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="w-4 h-4" /> {shelterAction(pet).label}
             </a>
           </Button>
         ) : contact_email ? (

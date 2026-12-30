@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDetail, parseSummary, notesHash } from '../api/_lib/mcacc-notes.js';
+import { parseDetail } from '../api/_lib/mcacc-notes.js';
+import { parseSummary, notesHash } from '../api/_lib/summary.js';
 
 const box = (l, v) => `<div class="detailInfoBox"> <p class="mb-0"> ${l} <span class="d-block notranslate"> ${v} </span> </p> </div>`;
 const html = `<body><main><img src="data:image/jpeg;base64,AAA&#x2B;">${box('Name', 'DALE')}${box('Breed', 'BROWN AM PIT BULL TER/MIX')}${box('Level', 'ORANGE')}${box('Weight', '71.0')}${box('Age', '6Y 0M')}${box('Sex', 'Neutered')}${box('Deadline Date', '1/3/2027')}

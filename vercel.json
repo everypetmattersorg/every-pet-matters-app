@@ -11,6 +11,12 @@
     { "path": "/api/sync-mcacc", "schedule": "0 13 * * *" },
     { "path": "/api/sync-mcacc", "schedule": "0 1 * * *" },
     { "path": "/api/summarize-mcacc", "schedule": "10 13 * * *" },
-    { "path": "/api/summarize-mcacc", "schedule": "10 1 * * *" }
+    { "path": "/api/summarize-mcacc", "schedule": "10 1 * * *" },
+    { "path": "/api/sync-pacc", "schedule": "20 13 * * *" },
+    { "path": "/api/sync-pacc", "schedule": "20 1 * * *" },
+    { "path": "/api/summarize-pacc", "schedule": "25 13 * * *" },
+    { "path": "/api/summarize-pacc", "schedule": "35 13 * * *" },
+    { "path": "/api/summarize-pacc", "schedule": "25 1 * * *" },
+    { "path": "/api/summarize-pacc", "schedule": "35 1 * * *" }
   ]
 }

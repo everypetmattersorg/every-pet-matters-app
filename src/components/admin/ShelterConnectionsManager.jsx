@@ -29,6 +29,21 @@ const EMPTY_FORM = { software_platform: 'ShelterLuv', status: 'pending', shelter
 
 const MCACC_EDGE_FN_URL = 'https://cusasvqlleosumnmnnjm.supabase.co/functions/v1/sync-mcacc';
 
+// Each call works for a few minutes; keep going until every animal has its summary
+async function writeSummaries(path, session) {
+  let written = 0;
+  let failed = 0;
+  for (let round = 0; round < 6; round++) {
+    const res = await fetch(path, { method: 'POST', headers: { 'Authorization': `Bearer ${session?.access_token}` } });
+    if (!res.ok) throw new Error('animals synced, but the summaries could not be written');
+    const result = await res.json();
+    written += result.updated;
+    failed = result.errors.length;
+    if (!result.remaining) break;
+  }
+  toast.success(`Summaries: ${written} written${failed ? `, ${failed} failed` : ''}`);
+}
+
 export default function ShelterConnectionsManager() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -36,6 +51,7 @@ export default function ShelterConnectionsManager() {
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(null);
   const [mcaccSyncing, setMcaccSyncing] = useState(false);
+  const [paccSyncing, setPaccSyncing] = useState(false);
   const qc = useQueryClient();
 
   const handleMcaccSync = async () => {
@@ -52,17 +68,27 @@ export default function ShelterConnectionsManager() {
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || 'Sync failed');
       toast.success(`MCACC sync complete: ${result.upserted ?? 0} dogs updated, ${result.removed ?? 0} removed. Writing summaries, this can take a few minutes...`);
-      const sumRes = await fetch('/api/summarize-mcacc', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${session?.access_token}` },
-      });
-      if (!sumRes.ok) throw new Error('dogs synced, but the summaries could not be written');
-      const sums = await sumRes.json();
-      toast.success(`Summaries: ${sums.updated} written, ${sums.unchanged} unchanged${sums.errors.length ? `, ${sums.errors.length} failed` : ''}`);
+      await writeSummaries('/api/summarize-mcacc', session);
     } catch (err) {
       toast.error(`MCACC sync failed: ${err.message}`);
     } finally {
       setMcaccSyncing(false);
+    }
+  };
+
+  const handlePaccSync = async () => {
+    setPaccSyncing(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch('/api/sync-pacc', { method: 'POST', headers: { 'Authorization': `Bearer ${session?.access_token}` } });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'Sync failed');
+      toast.success(`Pima sync complete: ${result.upserted} animals updated, ${result.removed} removed. Writing summaries, this can take several minutes...`);
+      await writeSummaries('/api/summarize-pacc', session);
+    } catch (err) {
+      toast.error(`Pima sync failed: ${err.message}`);
+    } finally {
+      setPaccSyncing(false);
     }
   };
 
@@ -224,6 +250,26 @@ export default function ShelterConnectionsManager() {
             </div>
             <Button size="sm" variant="outline" className="gap-1.5 text-xs" disabled={mcaccSyncing} onClick={handleMcaccSync}>
               {mcaccSyncing ? <><Loader2 className="w-3 h-3 animate-spin" /> Syncing...</> : <><RefreshCw className="w-3 h-3" /> Sync Now</>}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Pima Animal Care Center Sync */}
+      <Card>
+        <CardContent className="pt-4">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <p className="font-semibold">Pima Animal Care Center</p>
+                <Badge className="text-xs bg-green-100 text-green-800 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> active
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">Lists every animal on Pima County&apos;s rescue portal. Auto-syncs twice daily (6:20am &amp; 6:20pm AZ time).</p>
+            </div>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" disabled={paccSyncing} onClick={handlePaccSync}>
+              {paccSyncing ? <><Loader2 className="w-3 h-3 animate-spin" /> Syncing...</> : <><RefreshCw className="w-3 h-3" /> Sync Now</>}
             </Button>
           </div>
         </CardContent>

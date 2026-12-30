@@ -6,7 +6,7 @@ const SECTIONS = [
   ['home_life', 'home life'],
   ['safety', 'safety'],
   ['medical', 'medical'],
-  ['needs', 'what this dog needs'],
+  ['needs', 'what this pet needs'],
 ];
 
 // "2027-01-03" -> "Jan 3" without shifting the day across time zones
