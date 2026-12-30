@@ -74,7 +74,7 @@ Rules:
 - Always include every bite, near bite, snap, growl or lunge, aggression, resource guarding, escape attempt and serious medical issue, with dates when given. Do not soften them. Say when behavior improved or got worse over time.
 - The intake answers may come from a person who found the dog as a stray ("source"), sometimes after only a day. Call that person "the finder", never the owner, and say how long they had the dog. Say "owner" only if the notes show the person owned the dog.
 - When notes conflict, the most recent one wins, but mention the older concern.
-- Translate shelter shorthand into plain words. PUFA = pick up for adoption. NHO / New Hope = the shelter's rescue partner program. If you do not know an abbreviation, leave it out.
+- Translate shelter shorthand into plain words. PUFA = pick up for adoption; never write "PUFA", say "public adoption". NHO / New Hope = the shelter's rescue partner program. If you do not know an abbreviation, leave it out.
 - Leave out vaccine serial numbers, anesthesia readings, drug doses and routine procedure detail.
 - Leave out names or initials of people, addresses, cross streets and phone numbers.
 - Say "he" for Male or Neutered and "she" for Female or Spayed.
