@@ -77,8 +77,8 @@ export default function ResourceForm({ onSaved, onClose }) {
       await base44.entities.Resource.create(data);
       onSaved();
     } catch (err) {
-      console.error("Failed to save resource:", err);
-      toast.error("Failed to save resource. Please try again.");
+      console.error("Failed to save resource:", err?.message || err);
+      toast.error(err?.message || "Failed to save resource. Please try again.");
     } finally {
       setSaving(false);
     }
