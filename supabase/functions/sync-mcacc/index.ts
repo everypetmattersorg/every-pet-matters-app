@@ -119,11 +119,13 @@ function parseDetailPage(html: string): {
 async function uploadImage(animalId: string, base64Data: string): Promise<string | null> {
   try {
     // Parse data URL: data:image/jpeg;base64,/9j/...
-    const match = base64Data.match(/^data:([^;]+);base64,(.+)$/);
-    if (!match) return null;
-    const contentType = match[1];
+    const semicolon = base64Data.indexOf(';');
+    const comma = base64Data.indexOf(',');
+    if (semicolon < 0 || comma < 0) return null;
+    const contentType = base64Data.substring(5, semicolon); // after "data:"
     const ext = contentType.split('/')[1] || 'jpg';
-    const binary = atob(match[2]);
+    const b64 = base64Data.substring(comma + 1).replace(/\s/g, '');
+    const binary = atob(b64);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 
