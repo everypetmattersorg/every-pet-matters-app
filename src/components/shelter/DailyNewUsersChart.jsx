@@ -10,8 +10,8 @@ async function fetchNewUsers() {
   since.setDate(since.getDate() - 30);
   const { data, error } = await supabase
     .from('profiles')
-    .select('created_at')
-    .gte('created_at', since.toISOString());
+    .select('created_date')
+    .gte('created_date', since.toISOString());
   if (error) throw error;
   return data ?? [];
 }
@@ -22,7 +22,7 @@ export default function DailyNewUsersChart() {
   const chartData = useMemo(() => {
     const byDay = {};
     for (const p of profiles) {
-      const day = p.created_at.slice(0, 10);
+      const day = p.created_date.slice(0, 10);
       byDay[day] = (byDay[day] || 0) + 1;
     }
     return Object.entries(byDay)
