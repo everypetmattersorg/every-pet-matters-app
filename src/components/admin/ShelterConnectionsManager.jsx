@@ -27,13 +27,37 @@ const STATUS_ICONS = {
 
 const EMPTY_FORM = { software_platform: 'ShelterLuv', status: 'pending', shelterluv_adoptable_statuses: ['Adoption Available', 'Available Foster'] };
 
+const MCACC_EDGE_FN_URL = 'https://cusasvqlleosumnmnnjm.supabase.co/functions/v1/sync-mcacc';
+
 export default function ShelterConnectionsManager() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(null);
+  const [mcaccSyncing, setMcaccSyncing] = useState(false);
   const qc = useQueryClient();
+
+  const handleMcaccSync = async () => {
+    setMcaccSyncing(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(MCACC_EDGE_FN_URL, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session?.access_token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || 'Sync failed');
+      toast.success(`MCACC sync complete: ${result.upserted ?? 0} dogs updated, ${result.removed ?? 0} removed`);
+    } catch (err) {
+      toast.error(`MCACC sync failed: ${err.message}`);
+    } finally {
+      setMcaccSyncing(false);
+    }
+  };
 
   const { data: connections = [], isLoading } = useQuery({
     queryKey: ['shelter-connections-admin'],
@@ -177,6 +201,27 @@ export default function ShelterConnectionsManager() {
 
   return (
     <div className="space-y-4">
+      {/* MCACC Priority Sync */}
+      <Card>
+        <CardContent className="pt-4">
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <p className="font-semibold">MCACC Priority Placement</p>
+                <Badge className="text-xs bg-green-100 text-green-800 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> active
+                </Badge>
+                <Badge variant="outline" className="text-xs">Supabase Edge Function</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">Scrapes urgent dogs from Maricopa County Animal Care &amp; Control. Auto-syncs twice daily (6am &amp; 6pm AZ time).</p>
+            </div>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" disabled={mcaccSyncing} onClick={handleMcaccSync}>
+              {mcaccSyncing ? <><Loader2 className="w-3 h-3 animate-spin" /> Syncing...</> : <><RefreshCw className="w-3 h-3" /> Sync Now</>}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-semibold">Shelter & Rescue Connections</h3>
         <Button size="sm" className="gap-2" onClick={openNew}>
