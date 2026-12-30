@@ -118,28 +118,31 @@ function parseDetailPage(html: string): {
 
 async function uploadImage(animalId: string, base64Data: string): Promise<string | null> {
   try {
-    // Parse data URL: data:image/jpeg;base64,/9j/...
     const semicolon = base64Data.indexOf(';');
     const comma = base64Data.indexOf(',');
     if (semicolon < 0 || comma < 0) return null;
-    const contentType = base64Data.substring(5, semicolon); // after "data:"
+    const contentType = base64Data.substring(5, semicolon);
     const ext = contentType.split('/')[1] || 'jpg';
-    const b64 = base64Data.substring(comma + 1).replace(/\s/g, '');
-    const binary = atob(b64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-
     const path = `mcacc/${animalId}.${ext}`;
-    const { error } = await supabase.storage.from('uploads').upload(path, bytes, {
-      contentType,
-      upsert: true,
-    });
-    if (error) { console.error('image upload error:', error.message); return null; }
 
-    const { data } = supabase.storage.from('uploads').getPublicUrl(path);
-    return data.publicUrl;
+    // Skip re-upload if already in storage
+    const { data: existing } = await supabase.storage.from('uploads').list('mcacc', { search: `${animalId}.${ext}` });
+    if (existing && existing.length > 0) {
+      return supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl;
+    }
+
+    const b64 = base64Data.substring(comma + 1).replace(/\s/g, '');
+    // Decode base64 to bytes
+    const binaryStr = atob(b64);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+
+    const { error } = await supabase.storage.from('uploads').upload(path, bytes, { contentType, upsert: true });
+    if (error) { console.error('image upload error:', animalId, error.message); return null; }
+
+    return supabase.storage.from('uploads').getPublicUrl(path).data.publicUrl;
   } catch (err) {
-    console.error('uploadImage failed:', err);
+    console.error('uploadImage failed:', animalId, String(err));
     return null;
   }
 }
@@ -278,13 +281,10 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Process one at a time — image uploads are large and parallel runs risk timeout
     const results = [];
-    // Process in batches of 5 to avoid overwhelming the source
-    for (let i = 0; i < pets.length; i += 5) {
-      const batch = pets.slice(i, i + 5);
-      const batchResults = await Promise.all(batch.map(processDog));
-      results.push(...batchResults);
-      if (i + 5 < pets.length) await new Promise(r => setTimeout(r, 1000));
+    for (const pet of pets) {
+      results.push(await processDog(pet));
     }
 
     const removed = await removeStale(pets.map(p => p.id));
