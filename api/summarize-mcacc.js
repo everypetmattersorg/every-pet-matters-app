@@ -27,8 +27,8 @@ async function askModel(prompt) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 4000, messages: [{ role: 'user', content: prompt }] }),
-    signal: AbortSignal.timeout(90000),
+    body: JSON.stringify({ model: MODEL, max_tokens: 16000, messages: [{ role: 'user', content: prompt }] }),
+    signal: AbortSignal.timeout(150000),
   });
   if (!res.ok) throw new Error(`model ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();

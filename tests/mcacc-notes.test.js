@@ -4,7 +4,7 @@ import { parseDetail, parseSummary, notesHash } from '../api/_lib/mcacc-notes.js
 
 const box = (l, v) => `<div class="detailInfoBox"> <p class="mb-0"> ${l} <span class="d-block notranslate"> ${v} </span> </p> </div>`;
 const html = `<body><main><img src="data:image/jpeg;base64,AAA&#x2B;">${box('Name', 'DALE')}${box('Breed', 'BROWN AM PIT BULL TER/MIX')}${box('Level', 'ORANGE')}${box('Weight', '71.0')}${box('Age', '6Y 0M')}${box('Sex', 'Neutered')}${box('Deadline Date', '1/3/2027')}
-<h2>Memo</h2><p>Dog is not suitable to PUFA/foster.&#xD;&#xA;Needs outlet.</p><h2>Intake</h2><p>MET SOURCE&#x27;S OWNED DOG. NO AGGRESSION.</p><h2>Bite History</h2><p>No recorded bites</p></main><footer>x</footer></body>`;
+<h2>Memo</h2><p>Dog is not suitable to PUFA/foster.&#xD;&#xA;Needs outlet.</p><h2>Intake</h2><p>MET SOURCE&#x27;S OWNED DOG. NO AGGRESSION.</p><h2>Bite History</h2><p>No recorded bites</p><h4>Pull Animal Request</h4><p>Group Passcode</p></main><footer>x</footer></body>`;
 const reply = (o) => JSON.stringify({ personality: 'a', with_dogs_cats_kids: 'b', home_life: 'c', safety: 'd', medical: 'e', needs: 'f',
   kids: 'unknown', dogs: 'yes', cats: 'unknown', energy: 'high', foster: 'not_allowed', special_needs: true,
   evidence: { dogs: "met source's owned dog", energy: 'very playful', foster: 'not suitable to PUFA/foster' }, ...o });

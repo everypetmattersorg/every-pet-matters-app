@@ -39,7 +39,8 @@ export function parseDetail(html) {
   const text = htmlToText(main);
 
   const start = text.search(/^\s*Memo\b/im);
-  const notes = start >= 0 ? text.slice(start).trim() : '';
+  // The page ends with the shelter's pull-request form, which is the same for every dog
+  const notes = start >= 0 ? text.slice(start).split(/^\s*Pull Animal Request\b/im)[0].trim() : '';
   const bite = notes.match(/^Bite History\s*\n([\s\S]*)$/im);
 
   const age = field(main, 'Age').match(/(\d+)\s*Y\s*(\d+)\s*M/i);
@@ -76,7 +77,8 @@ Rules:
 - Leave out vaccine serial numbers, anesthesia readings, drug doses and routine procedure detail.
 - Leave out names or initials of people, addresses, cross streets and phone numbers.
 - Plain, warm, direct sentences. No hype, no emojis, no markdown.
-- Each prose field is 1 to 3 short sentences.
+- Be brief: at most 40 words per prose field, 70 for "safety". Group repeated incidents instead of listing each one ("snapped at the leash several times, most recently 12/26"). Say something is unknown once, not as a list of everything missing.
+- Do not repeat the breed, weight, age or deadline; the page shows them separately.
 
 Return only a JSON object with exactly these keys:
 {
@@ -91,7 +93,7 @@ Return only a JSON object with exactly these keys:
  "cats": "yes" | "no" | "unknown",
  "energy": "low" | "medium" | "high" | "unknown",
  "special_needs": true | false (an ongoing medical condition that needs treatment),
- "foster": "not_allowed" | "allowed" | "unknown" ("not_allowed" only if the latest notes say this dog cannot go to foster or needs a rescue partner instead),
+ "foster": "not_allowed" | "allowed" | "unknown" ("not_allowed" only if the latest notes explicitly say this dog is not suitable for foster or PUFA; needing a New Hope rescue partner is not enough by itself, because partners also use foster homes),
  "evidence": { "kids": string, "dogs": string, "cats": string, "energy": string, "foster": string }
 }
 Set kids, dogs or cats to "yes" only if the notes describe a good interaction with them or say so directly, and nothing in the notes contradicts it.
