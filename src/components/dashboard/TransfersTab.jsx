@@ -838,7 +838,7 @@ function RecruitModal({ run, rescueEmail, onClose }) {
   );
 }
 
-function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, onEditAnimal, onDeleteAnimal, onStatusChange, onRecruit, onRefresh, onConfirmSignup }) {
+function RunCard({ run, legs, animals, signups, onEdit, onDelete, onShare, onAddAnimal, onEditAnimal, onDeleteAnimal, onStatusChange, onRecruit, onRefresh, onConfirmSignup }) {
   const [expanded, setExpanded] = useState(false);
   const [confirmingSignup, setConfirmingSignup] = useState(null);
 
@@ -899,6 +899,9 @@ function RunCard({ run, legs, animals, signups, onEdit, onShare, onAddAnimal, on
           </Button>
           <Button size="sm" variant="outline" onClick={() => onEdit(run)} className="rounded-lg gap-1.5 text-xs">
             <Pencil className="w-3.5 h-3.5" /> Edit
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onDelete(run)} className="rounded-lg gap-1.5 text-xs text-red-600 border-red-200 hover:bg-red-50">
+            <Trash2 className="w-3.5 h-3.5" /> Delete
           </Button>
           <button onClick={() => setExpanded(e => !e)} className="p-2 rounded-lg hover:bg-slate-100 transition">
             {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1358,6 +1361,17 @@ export default function TransfersTab({ rescueEmail, rescueName, isAdmin = false 
     refresh();
   };
 
+  const handleDeleteRun = async (run) => {
+    if (!confirm(`Delete transport run "${run.title}"? This will also remove all legs, animals, and signups. This cannot be undone.`)) return;
+    await supabase.from('transport_legs').delete().eq('run_id', run.id);
+    await supabase.from('transport_animals').delete().eq('run_id', run.id);
+    await supabase.from('transport_signups').delete().eq('run_id', run.id);
+    const { error } = await supabase.from('transport_runs').delete().eq('id', run.id);
+    if (error) return toast.error(error.message);
+    toast.success('Transport run deleted.');
+    refresh();
+  };
+
   const filteredRuns = runs.filter(r => {
     if (statusFilter === 'active') return r.status !== 'complete' && r.status !== 'cancelled';
     if (statusFilter === 'complete') return r.status === 'complete';
@@ -1423,6 +1437,7 @@ export default function TransfersTab({ rescueEmail, rescueName, isAdmin = false 
               animals={animalsForRun(run.id)}
               signups={signupsForRun(run.id)}
               onEdit={r => setEditingRun(r)}
+              onDelete={handleDeleteRun}
               onShare={r => setSharingRun({ run: r, animals: animalsForRun(r.id) })}
               onRecruit={r => setRecruitingRun(r)}
               onAddAnimal={runId => setAddAnimalRunId(runId)}
