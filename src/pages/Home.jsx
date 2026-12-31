@@ -166,10 +166,6 @@ export default function Home() {
                 <div className="text-2xl font-black text-white">{stats.adoptable}+</div>
                 <div className="text-xs font-medium mt-0.5" style={{ color: 'rgba(255,255,255,.5)', textTransform: 'uppercase', letterSpacing: '.05em' }}>animals available</div>
               </div>
-              <div>
-                <div className="text-2xl font-black text-white">{stats.reunited}</div>
-                <div className="text-xs font-medium mt-0.5" style={{ color: 'rgba(255,255,255,.5)', textTransform: 'uppercase', letterSpacing: '.05em' }}>reunited</div>
-              </div>
               {urgentPets.length > 0 && (
                 <Link to={createPageUrl('Urgent')} className="group">
                   <div className="text-2xl font-black" style={{ color: '#e8835a' }}>{urgentPets.length}</div>
