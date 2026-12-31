@@ -69,9 +69,6 @@ export default function RescueDirectory() {
   };
 
   const filteredRescues = rescues.filter((rescue) => {
-    // Only show publicly listed rescues
-    if (!rescue.public_listing) return false;
-
     if (orgTypeFilter !== "all" && rescue.org_type !== orgTypeFilter) return false;
     // Search match
     const searchMatch =
