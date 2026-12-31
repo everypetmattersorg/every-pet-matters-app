@@ -1,5 +1,6 @@
-// Renders quality pill tags overlaid on a pet photo (bottom of image)
-export default function PetPillTags({ pet, source = 'adoptable' }) {
+// Renders quality pill tags overlaid on a pet photo (bottom of image).
+// With inline, the parent positions them, so they can share a wrapping row with other badges.
+export default function PetPillTags({ pet, source = 'adoptable', inline = false }) {
   const tags = [];
 
   if (source === 'adoptable') {
@@ -26,7 +27,7 @@ export default function PetPillTags({ pet, source = 'adoptable' }) {
   if (tags.length === 0) return null;
 
   return (
-    <div className="absolute bottom-3 right-3 flex flex-wrap gap-1 justify-end max-w-[90%]">
+    <div className={inline ? 'flex flex-wrap gap-1' : 'absolute bottom-3 right-3 flex flex-wrap gap-1 justify-end max-w-[90%]'}>
       {tags.map((tag, i) => (
         <span
           key={i}

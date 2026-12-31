@@ -97,14 +97,15 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
             <div className="w-full h-full flex items-center justify-center text-6xl" style={{ background: 'linear-gradient(135deg, #2d7a45, #0F3D1F)' }}>🐾</div>
           )}
 
-          {/* Source badge */}
-          {(pet.rescue_name || pet.source) && (
-            <div className="absolute bottom-3 left-3">
-              <span style={{ backgroundColor: '#eab308', color: '#fff', fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px' }}>
+          {/* Source badge and pill tags share one row, and stack when they don't both fit */}
+          <div className="absolute bottom-3 inset-x-3 flex flex-wrap items-center justify-between gap-1.5">
+            {(pet.rescue_name || pet.source) && (
+              <span style={{ backgroundColor: '#eab308', color: '#fff', fontSize: '11px', lineHeight: '16px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px' }}>
                 {pet.rescue_name || pet.source}
               </span>
-            </div>
-          )}
+            )}
+            <PetPillTags pet={pet} source="adoptable" inline />
+          </div>
 
           {/* Urgent badge */}
           {pet.is_urgent && (
@@ -112,8 +113,6 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
               urgent
             </div>
           )}
-
-          <PetPillTags pet={pet} source="adoptable" />
 
           {/* Heart / save button */}
           <button
@@ -186,7 +185,7 @@ export default function AdoptablePetCard({ pet, onSelect, isComparing, onToggleC
           </div>
 
           {/* Actions */}
-          <div className="flex gap-2 mt-auto pt-3 border-t relative" style={{ borderColor: '#f0ece8' }}>
+          <div className="flex gap-2 mt-auto pt-3 relative">
             {action ? (
               <Button
                 asChild
