@@ -121,6 +121,11 @@ export default function Home() {
     queryFn: () => base44.entities.Pet.filter({ adoption_status: 'Available' }, '-created_date', 10000)
   });
 
+  const { data: urgentPets = [] } = useQuery({
+    queryKey: ['home-urgent-count'],
+    queryFn: () => base44.entities.AdoptablePet.filter({ is_urgent: true }, '-created_date', 1000)
+  });
+
   const pets = lostFoundPets;
 
   const stats = {
@@ -165,6 +170,12 @@ export default function Home() {
                 <div className="text-2xl font-black text-white">{stats.reunited}</div>
                 <div className="text-xs font-medium mt-0.5" style={{ color: 'rgba(255,255,255,.5)', textTransform: 'uppercase', letterSpacing: '.05em' }}>reunited</div>
               </div>
+              {urgentPets.length > 0 && (
+                <Link to={createPageUrl('Urgent')} className="group">
+                  <div className="text-2xl font-black" style={{ color: '#e8835a' }}>{urgentPets.length}</div>
+                  <div className="text-xs font-medium mt-0.5 group-hover:underline" style={{ color: 'rgba(232,131,90,.8)', textTransform: 'uppercase', letterSpacing: '.05em' }}>urgent cases</div>
+                </Link>
+              )}
             </div>
           </div>
         </div>
