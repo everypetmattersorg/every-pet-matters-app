@@ -1,4 +1,4 @@
-import { base44 } from '@/api/supabaseClient';
+import { listMyReports, deleteReport, markReunited } from '@/lib/lostFound';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2, HeartHandshake } from 'lucide-react';
@@ -19,20 +19,20 @@ export default function ReportedPetsTab({ userEmail }) {
     queryKey: ['my-reported-pets', userEmail],
     queryFn: () => {
       if (!userEmail) return [];
-      return base44.entities.Pet.filter({ contact_email: userEmail }, '-created_date', 100);
+      return listMyReports();
     },
     enabled: !!userEmail,
   });
 
   const handleDelete = async (petId) => {
     if (confirm('Are you sure you want to delete this pet listing?')) {
-      await base44.entities.Pet.delete(petId);
+      await deleteReport(petId);
       queryClient.invalidateQueries({ queryKey: ['my-reported-pets'] });
     }
   };
 
   const handleMarkreunited = async (petId) => {
-    await base44.entities.Pet.update(petId, { status: 'reunited' });
+    await markReunited(petId);
     queryClient.invalidateQueries({ queryKey: ['my-reported-pets'] });
   };
 

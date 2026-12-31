@@ -1,3 +1,4 @@
+import { volunteerRequest } from '@/lib/volunteer';
 import { useState, useEffect } from "react";
 import { base44 } from '@/api/supabaseClient';
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -42,16 +43,9 @@ export default function VolunteerApplicationModal({ opportunity, onClose }) {
       if (!data.volunteer_name || !data.volunteer_email) {
         throw new Error("Name and email are required");
       }
-      return base44.entities.VolunteerApplication.create({
-        opportunity_id: opportunity.id,
-        volunteer_email: data.volunteer_email,
-        volunteer_name: data.volunteer_name,
-        volunteer_phone: data.volunteer_phone || "",
-        rescue_email: opportunity.rescue_email,
-        opportunity_title: opportunity.title,
-        cover_letter: data.cover_letter,
-        availability: data.availability,
-        status: "pending",
+      return volunteerRequest({
+        action: 'apply', opportunity_id: opportunity.id, name: data.volunteer_name, email: data.volunteer_email,
+        phone: data.volunteer_phone, message: data.cover_letter, availability: data.availability,
       });
     },
     onSuccess: () => {

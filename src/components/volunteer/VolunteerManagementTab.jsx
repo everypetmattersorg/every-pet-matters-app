@@ -1,3 +1,4 @@
+import PostOpportunityForm from '@/components/volunteer/PostOpportunityForm';
 import { apiFetch } from '@/lib/apiFetch';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -23,6 +24,7 @@ export default function VolunteerManagementTab({ rescueEmail, rescueName }) {
   const [inviteRole, setInviteRole] = useState('');
   const [sending, setSending] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [posting, setPosting] = useState(false);
 
   const { data: volunteers = [], isLoading } = useQuery({
     queryKey: ['volunteerApplications', rescueEmail],
@@ -147,6 +149,21 @@ export default function VolunteerManagementTab({ rescueEmail, rescueName }) {
         </p>
       </div>
 
+      {/* Post an opportunity */}
+      <div className="border rounded-xl bg-white p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold text-slate-800">Post a volunteer opportunity</p>
+            <p className="text-xs text-muted-foreground">It appears on the volunteer page, where anyone can apply.</p>
+          </div>
+          {!posting && <Button variant="outline" onClick={() => setPosting(true)}>New opportunity</Button>}
+        </div>
+        {posting && (
+          <PostOpportunityForm rescueEmail={rescueEmail} rescueName={rescueName || 'Every Pet Matters'}
+            onClose={() => setPosting(false)} onSuccess={() => toast.success('Opportunity posted!')} />
+        )}
+      </div>
+
       {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
@@ -206,8 +223,9 @@ export default function VolunteerManagementTab({ rescueEmail, rescueName }) {
                     </p>
                     <p className="text-xs text-muted-foreground truncate">{v.volunteer_email}</p>
                     {v.role && <p className="text-xs text-primary mt-0.5">{v.role}</p>}
-                    {v.message && (
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2 italic">"{v.message}"</p>
+                    {v.opportunity_title && <p className="text-xs text-slate-600 mt-0.5">applied for: {v.opportunity_title}</p>}
+                    {v.cover_letter && (
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-2 italic">"{v.cover_letter}"</p>
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

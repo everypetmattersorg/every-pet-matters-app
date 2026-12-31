@@ -352,7 +352,7 @@ export default function ShelterPortal() {
 
   const { data: volunteers = [] } = useQuery({
     queryKey: ['volunteers', user?.email],
-    queryFn: () => base44.entities.VolunteerInterest.filter({ rescue_email: user?.email }, '-created_date', 100),
+    queryFn: () => base44.entities.VolunteerApplication.filter({ rescue_email: user?.email }, '-created_date', 100),
     enabled: !!user?.email
   });
 

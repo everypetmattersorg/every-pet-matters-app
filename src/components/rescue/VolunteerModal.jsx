@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from '@/api/supabaseClient';
+import { volunteerRequest } from '@/lib/volunteer';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,19 +13,18 @@ export default function VolunteerModal({ rescueEmail, rescueName, onClose }) {
   });
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       setLoading(true);
-      await base44.entities.VolunteerInterest.create({
-        rescue_email: rescueEmail,
-        volunteer_name: formData.volunteer_name,
-        volunteer_email: formData.volunteer_email,
-        message: formData.message
-      });
+      setError(null);
+      await volunteerRequest({ action: 'apply', rescue_email: rescueEmail, name: formData.volunteer_name, email: formData.volunteer_email, message: formData.message });
       setSubmitted(true);
       setTimeout(onClose, 2000);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -50,6 +49,7 @@ export default function VolunteerModal({ rescueEmail, rescueName, onClose }) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {error && <p className="text-sm text-red-700">{error}</p>}
               <div>
                 <Label className="text-sm font-medium text-slate-700 mb-1 block">Name</Label>
                 <Input

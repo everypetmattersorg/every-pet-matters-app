@@ -1,3 +1,4 @@
+import { eventDay, isUpcomingEvent } from '@/lib/events';
 import { useState } from "react";
 import { format } from "date-fns";
 import { Calendar, MapPin, Users, Heart, Bell } from "lucide-react";
@@ -5,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export default function EventCard({ event, onSelectEvent, rsvpStatus, onRSVP, hasReminder, onToggleReminder, loading }) {
-  const eventDate = new Date(event.event_date);
-  const isUpcoming = eventDate > new Date();
+  const eventDate = eventDay(event);
+  const isUpcoming = isUpcomingEvent(event);
 
   const eventTypeColors = {
     adoption_event: "bg-rose-100 text-rose-800",

@@ -1,3 +1,5 @@
+import { getLostFound } from '@/lib/lostFound';
+import MessageReporter from '@/components/pets/MessageReporter';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -81,7 +83,7 @@ export default function PetDetails() {
     queryKey: ['pet', petId],
     queryFn: async () => {
       const pets = await base44.entities.Pet.filter({ id: petId });
-      return pets[0];
+      return pets[0] || getLostFound(petId);
     },
     enabled: !!petId
   });
@@ -92,7 +94,7 @@ export default function PetDetails() {
       const results = await base44.entities.Rescue.filter({ name: pet.rescue_name || pet.source });
       return results[0] || null;
     },
-    enabled: !!(pet?.rescue_name || pet?.source)
+    enabled: !!(pet?.rescue_name || pet?.source) && !pet?.is_lost_found
   });
 
   // Determine pet type: shelter pets have shelter_status, lost/found have status
@@ -385,6 +387,7 @@ export default function PetDetails() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-6 space-y-4">
+                {pet.is_lost_found && <MessageReporter key={user?.id || 'visitor'} pet={pet} user={user} />}
 
                 {contactName && (
                   <Link
@@ -445,7 +448,7 @@ export default function PetDetails() {
                   </div>
                 )}
 
-                {!contactName && !contactEmail && !contactPhone && (
+                {!pet.is_lost_found && !contactName && !contactEmail && !contactPhone && (
                   <p className="text-sm text-slate-400 italic">No contact info on file</p>
                 )}
 

@@ -23,6 +23,16 @@ export default function AddAdoptablePetForm({ onSaved, onClose, user, petToEdit 
       base44.auth.me().then(setCurrentUser).catch(() => {});
     }
   }, [currentUser]);
+  // Listings belong to an organization, so start from its profile
+  useEffect(() => {
+    if (petToEdit || !currentUser) return;
+    base44.entities.Rescue.filter({ email: currentUser.email }).then(([org]) => {
+      if (org) setFormData(prev => ({
+        ...prev, rescue_name: prev.rescue_name || org.name, rescue_email: org.email, rescue_phone: prev.rescue_phone || org.phone || "",
+        rescue_website: prev.rescue_website || org.website || "", rescue_city: prev.rescue_city || org.city || "", rescue_state: prev.rescue_state || org.state || "",
+      }));
+    }).catch(() => {});
+  }, [currentUser?.id]);
   const [loading, setLoading] = useState(false);
   const [photoLoading, setPhotoLoading] = useState(false);
   const [videoLoading, setVideoLoading] = useState(false);
@@ -53,7 +63,7 @@ export default function AddAdoptablePetForm({ onSaved, onClose, user, petToEdit 
     good_with_kids: false,
     good_with_dogs: false,
     good_with_cats: false,
-    energy_level: "medium",
+    energy_level: null,
     special_needs: false,
     special_needs_description: "",
     adoption_fee: "",
@@ -88,7 +98,7 @@ export default function AddAdoptablePetForm({ onSaved, onClose, user, petToEdit 
         good_with_kids: petToEdit.good_with_kids || false,
         good_with_dogs: petToEdit.good_with_dogs || false,
         good_with_cats: petToEdit.good_with_cats || false,
-        energy_level: petToEdit.energy_level || "medium",
+        energy_level: petToEdit.energy_level || null,
         special_needs: petToEdit.special_needs || false,
         special_needs_description: petToEdit.special_needs_description || "",
         adoption_fee: petToEdit.adoption_fee ? String(petToEdit.adoption_fee) : "",
@@ -163,6 +173,7 @@ export default function AddAdoptablePetForm({ onSaved, onClose, user, petToEdit 
         age_months: formData.age_months ? parseInt(formData.age_months) : null,
         weight_lbs: formData.weight_lbs ? parseFloat(formData.weight_lbs) : null,
         adoption_fee: formData.adoption_fee ? parseFloat(formData.adoption_fee) : null,
+        e_list_date: formData.e_list_date || null,
       };
 
       if (petToEdit) {
@@ -174,6 +185,9 @@ export default function AddAdoptablePetForm({ onSaved, onClose, user, petToEdit 
         });
       }
       onSaved();
+    } catch (err) {
+      console.error(err);
+      alert("This pet could not be saved. Please check that the shelter name and email match your organization's profile.");
     } finally {
       setLoading(false);
     }
@@ -408,7 +422,7 @@ export default function AddAdoptablePetForm({ onSaved, onClose, user, petToEdit 
             <div className="space-y-3">
               <div>
                 <Label className="text-sm font-medium text-slate-700 mb-1 block">Energy Level</Label>
-                <Select value={formData.energy_level} onValueChange={(value) => handleInputChange("energy_level", value)}>
+                <Select value={formData.energy_level || ""} onValueChange={(value) => handleInputChange("energy_level", value)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>

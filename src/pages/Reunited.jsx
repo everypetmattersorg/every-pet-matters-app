@@ -1,6 +1,6 @@
 import React from 'react';
 import { HERO_COLORS } from '@/lib/heroConfig';
-import { base44 } from '@/api/supabaseClient';
+import { listLostFound } from '@/lib/lostFound';
 import { useQuery } from '@tanstack/react-query';
 import { Heart, PartyPopper } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -13,7 +13,7 @@ const petTypeIcons = { dog: '🐕', cat: '🐱', bird: '🐦', rabbit: '🐰', o
 export default function Reunited() {
   const { data: pets = [], isLoading } = useQuery({
     queryKey: ['reunitedPets'],
-    queryFn: () => base44.entities.LostFoundPet.list('-created_date', 200),
+    queryFn: () => listLostFound(),
     select: (data) => data.filter((p) => p.status === 'reunited'),
   });
 

@@ -3,15 +3,16 @@ import { format } from "date-fns";
 import { Calendar, MapPin, Users, Bell, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { base44 } from '@/api/supabaseClient';
+import { toast } from 'sonner';
+import { eventDay, saveRsvp, setReminder } from '@/lib/events';
 
-export default function EventDetail({ event, onClose, user, onRSVPUpdated }) {
+export default function EventDetail({ event, onClose, user, onRSVPUpdated, hasReminder = false, onReminderChanged }) {
   const [loading, setLoading] = useState(false);
   const [rsvpStatus, setRsvpStatus] = useState("interested");
-  const [reminderSet, setReminderSet] = useState(false);
+  const [reminderSet, setReminderSet] = useState(hasReminder);
   const [guests, setGuests] = useState(1);
 
-  const eventDate = new Date(event.event_date);
+  const eventDate = eventDay(event);
 
   const eventTypeColors = {
     adoption_event: "from-rose-600 to-rose-700",
@@ -24,14 +25,12 @@ export default function EventDetail({ event, onClose, user, onRSVPUpdated }) {
   const handleRSVP = async (status) => {
     try {
       setLoading(true);
-      await base44.entities.EventRSVP.create({
-        event_id: event.id,
-        user_email: user.email,
-        status,
-        guests
-      });
+      await saveRsvp(event, user, status, guests);
       setRsvpStatus(status);
+      toast.success(status === 'attending' ? "You're going!" : "Marked as interested");
       onRSVPUpdated?.();
+    } catch {
+      toast.error('That could not be saved. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -40,17 +39,11 @@ export default function EventDetail({ event, onClose, user, onRSVPUpdated }) {
   const handleToggleReminder = async () => {
     try {
       setLoading(true);
-      if (reminderSet) {
-        // In a real app, would delete existing reminder
-        setReminderSet(false);
-      } else {
-        await base44.entities.EventReminder.create({
-          event_id: event.id,
-          user_email: user.email,
-          reminder_type: "day_before"
-        });
-        setReminderSet(true);
-      }
+      await setReminder(event, user, !reminderSet);
+      onReminderChanged?.(!reminderSet);
+      setReminderSet(!reminderSet);
+    } catch {
+      toast.error('That could not be saved. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -131,7 +124,7 @@ export default function EventDetail({ event, onClose, user, onRSVPUpdated }) {
                 min="1"
                 max="10"
                 value={guests}
-                onChange={(e) => setGuests(parseInt(e.target.value))}
+                onChange={(e) => setGuests(Math.min(10, Math.max(1, parseInt(e.target.value) || 1)))}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg"
               />
             </div>

@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { supabase } from '@/api/supabaseClient';
@@ -25,7 +26,7 @@ export default function PostCard({ post, currentUser }) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    base44.entities.User.list().then(setAllUsers).catch(() => {});
+    supabase.rpc('member_profiles').then(({ data }) => setAllUsers(data || []));
   }, []);
 
   useEffect(() => {
@@ -40,27 +41,25 @@ export default function PostCard({ post, currentUser }) {
     enabled: showComments,
   });
 
-  const isOwner = post.author_email === currentUser?.email;
+  const isOwner = !!currentUser && post.created_by === currentUser.id;
 
-  const liked = post.likes?.includes(currentUser?.email);
-  const rsvpd = post.rsvp_emails?.includes(currentUser?.email);
+  const liked = post.likes?.includes(currentUser?.id);
+  const rsvpd = post.rsvp_emails?.includes(currentUser?.id);
+
+  const react = async (kind) => {
+    const { error } = await supabase.rpc('toggle_post_reaction', { p_post: post.id, p_kind: kind });
+    if (error) toast.error('That could not be saved. Please try again.');
+    queryClient.invalidateQueries({ queryKey: ['posts'] });
+  };
 
   const handleLike = async () => {
     if (!currentUser) return;
-    const likes = liked
-      ? (post.likes || []).filter(e => e !== currentUser.email)
-      : [...(post.likes || []), currentUser.email];
-    await base44.entities.Post.update(post.id, { likes });
-    queryClient.invalidateQueries({ queryKey: ['posts'] });
+    await react('like');
   };
 
   const handleRsvp = async () => {
     if (!currentUser) return;
-    const rsvp_emails = rsvpd
-      ? (post.rsvp_emails || []).filter(e => e !== currentUser.email)
-      : [...(post.rsvp_emails || []), currentUser.email];
-    await base44.entities.Post.update(post.id, { rsvp_emails });
-    queryClient.invalidateQueries({ queryKey: ['posts'] });
+    await react('rsvp');
   };
 
   const handleEditPost = async () => {

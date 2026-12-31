@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useState, useRef, useEffect } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -45,31 +46,26 @@ export default function CommentThread({ postId, currentUser, allUsers = [] }) {
   };
 
   const filteredUsers = allUsers.filter(u =>
-    u.email !== currentUser?.email &&
-    u.full_name.toLowerCase().includes(mentionQuery)
+    u.id !== currentUser?.id &&
+    u.full_name?.toLowerCase().includes(mentionQuery)
   );
 
   const handleComment = async () => {
     if (!commentText.trim() || !currentUser) return;
     setSubmitting(true);
 
-    const mentionedEmails = (commentText.match(/@\w+/g) || []).map(m => {
-      const name = m.slice(1);
-      const user = allUsers.find(u => u.full_name === name);
-      return user?.email;
-    }).filter(Boolean);
-
+    try {
     await base44.entities.Comment.create({
       post_id: postId,
       parent_comment_id: replyingTo,
-      author_email: currentUser.email,
       author_name: currentUser.full_name || currentUser.email.split('@')[0],
       content: commentText.trim(),
-      mentioned_emails: mentionedEmails,
     });
-
     setCommentText('');
     setReplyingTo(null);
+    } catch {
+      toast.error('Your comment could not be posted. Please try again.');
+    }
     setSubmitting(false);
     queryClient.invalidateQueries({ queryKey: ['comments', postId] });
   };
@@ -82,7 +78,7 @@ export default function CommentThread({ postId, currentUser, allUsers = [] }) {
 
   const renderComment = (comment, isReply = false) => {
     const initials = (comment.author_name || 'U')[0].toUpperCase();
-    const isOwner = comment.author_email === currentUser?.email;
+    const isOwner = !!currentUser && comment.created_by === currentUser.id;
 
     return (
       <div key={comment.id} className={`flex gap-2 ${isReply ? 'ml-8 mt-2' : ''}`}>
@@ -141,7 +137,7 @@ export default function CommentThread({ postId, currentUser, allUsers = [] }) {
               <div className="absolute bottom-full mb-1 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg max-h-40 overflow-y-auto z-10">
                 {filteredUsers.map(user => (
                   <button
-                    key={user.email}
+                    key={user.id}
                     onClick={() => handleAddMention(user)}
                     className="w-full text-left px-3 py-2 hover:bg-slate-100 text-xs text-slate-600 flex items-center gap-2 border-b border-slate-100 last:border-0"
                   >

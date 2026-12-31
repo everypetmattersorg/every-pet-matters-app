@@ -1,5 +1,6 @@
+import { toast } from 'sonner';
 import React, { useState } from 'react';
-import { base44 } from '@/api/supabaseClient';
+import { base44, supabase } from '@/api/supabaseClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -20,33 +21,21 @@ export default function OrganizationTagNotifications({ userEmail, userRole }) {
     enabled: !!userEmail && (userRole === 'rescue' || userRole === 'shelter')
   });
 
-  const handleApprove = async (tagId, tagData) => {
+  const respond = async (tagId, approve) => {
+    const { error } = await supabase.rpc('respond_to_tag', { p_tag: tagId, p_approve: approve });
+    if (error) toast.error('That could not be saved. Please try again.');
+  };
+
+  const handleApprove = async (tagId) => {
     setProcessing(tagId);
-    const user = await base44.auth.me();
-    
-    await base44.entities.OrganizationTag.update(tagId, {
-      status: 'approved',
-      approved_at: new Date().toISOString(),
-      approved_by_email: user.email
-    });
-
-    // Add tag to post/event
-    const entityName = tagData.content_type === 'post' ? 'Post' : 'RescueEvent';
-    const entity = await base44.entities[entityName].get(tagData.post_id);
-    const currentTags = entity.tagged_organizations || [];
-    await base44.entities[entityName].update(tagData.post_id, {
-      tagged_organizations: [...currentTags, tagId]
-    });
-
+    await respond(tagId, true);
     queryClient.invalidateQueries({ queryKey: ['pending_org_tags'] });
     setProcessing(null);
   };
 
   const handleReject = async (tagId) => {
     setProcessing(tagId);
-    await base44.entities.OrganizationTag.update(tagId, {
-      status: 'rejected'
-    });
+    await respond(tagId, false);
     queryClient.invalidateQueries({ queryKey: ['pending_org_tags'] });
     setProcessing(null);
   };

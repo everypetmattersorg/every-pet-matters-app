@@ -1,3 +1,4 @@
+import { listMyReports, deleteReport } from '@/lib/lostFound';
 import { useState, useEffect } from "react";
 import { base44 } from '@/api/supabaseClient';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,14 +27,14 @@ export default function MyReportedPets() {
     queryKey: ["my-reported-pets", user?.email],
     queryFn: () => {
       if (!user?.email) return [];
-      return base44.entities.Pet.filter({ contact_email: user.email }, "-created_date", 100);
+      return listMyReports();
     },
     enabled: !!user?.email,
   });
 
   const handleDelete = async (petId) => {
     if (confirm("Are you sure you want to delete this pet listing?")) {
-      await base44.entities.Pet.delete(petId);
+      await deleteReport(petId);
       queryClient.invalidateQueries({ queryKey: ["my-reported-pets"] });
     }
   };

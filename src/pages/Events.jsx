@@ -1,3 +1,5 @@
+import { toast } from 'sonner';
+import { isUpcomingEvent, saveRsvp, setReminder } from '@/lib/events';
 import { useState, useEffect } from "react";
 import { HERO_COLORS } from "@/lib/heroConfig";
 import { base44 } from '@/api/supabaseClient';
@@ -52,8 +54,7 @@ export default function Events() {
     catch(() => {}),
     base44.entities.EventReminder.filter({ user_email: user.email }, null, 50).
     then((reminders) => {
-      const reminderSet = new Set(reminders.map((r) => r.event_id));
-      setUserReminders(reminderSet);
+      setUserReminders(Object.fromEntries(reminders.map((r) => [r.event_id, true])));
     }).
     catch(() => {})]
     );
@@ -66,8 +67,8 @@ export default function Events() {
     return matchesType && matchesLocation;
   });
 
-  const upcomingEvents = filteredEvents.filter((e) => new Date(e.event_date) > new Date());
-  const pastEvents = filteredEvents.filter((e) => new Date(e.event_date) <= new Date());
+  const upcomingEvents = filteredEvents.filter(isUpcomingEvent);
+  const pastEvents = filteredEvents.filter((e) => !isUpcomingEvent(e));
 
   return (
     <div className="min-h-screen" style={{ background: '#FAF5F0' }}>
@@ -168,18 +169,17 @@ export default function Events() {
               <EventCard
                 key={event.id}
                 event={event}
-                onSelectEvent={setSelectedEvent}
+                onSelectEvent={(e) => user ? setSelectedEvent(e) : base44.auth.redirectToLogin()}
                 rsvpStatus={userRSVPs[event.id] || "not_attending"}
                 onRSVP={(status) => {
-                  setUserRSVPs((prev) => ({ ...prev, [event.id]: status }));
-                  refetch();
+                  if (!user) { base44.auth.redirectToLogin(); return; }
+                  saveRsvp(event, user, status).then(() => setUserRSVPs((prev) => ({ ...prev, [event.id]: status }))).catch(() => toast.error('That could not be saved. Please try again.'));
                 }}
                 hasReminder={userReminders[event.id]}
                 onToggleReminder={() => {
-                  setUserReminders((prev) => ({
-                    ...prev,
-                    [event.id]: !prev[event.id]
-                  }));
+                  if (!user) { base44.auth.redirectToLogin(); return; }
+                  const on = !userReminders[event.id];
+                  setReminder(event, user, on).then(() => setUserReminders((prev) => ({ ...prev, [event.id]: on }))).catch(() => toast.error('That could not be saved. Please try again.'));
                 }} />
 
               )}
@@ -196,7 +196,7 @@ export default function Events() {
               <EventCard
                 key={event.id}
                 event={event}
-                onSelectEvent={setSelectedEvent}
+                onSelectEvent={(e) => user ? setSelectedEvent(e) : base44.auth.redirectToLogin()}
                 rsvpStatus={userRSVPs[event.id] || "not_attending"}
                 onRSVP={() => {}}
                 hasReminder={false}
@@ -217,6 +217,8 @@ export default function Events() {
         event={selectedEvent}
         onClose={() => setSelectedEvent(null)}
         user={user}
+        hasReminder={!!userReminders[selectedEvent.id]}
+        onReminderChanged={(on) => setUserReminders((prev) => ({ ...prev, [selectedEvent.id]: on }))}
         onRSVPUpdated={refetch} />
 
       }

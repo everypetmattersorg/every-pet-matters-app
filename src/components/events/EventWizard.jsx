@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useState } from "react";
 import { base44 } from '@/api/supabaseClient';
 import { Button } from "@/components/ui/button";
@@ -59,8 +60,11 @@ export default function EventWizard({ userEmail }) {
         ...formData,
         rescue_email: userEmail,
       });
-      queryClient.invalidateQueries({ queryKey: ["rescueEvents"] });
-      navigate(createPageUrl("RescueDashboard"));
+      queryClient.invalidateQueries({ queryKey: ["events"] });
+      toast.success("Event created!");
+      navigate(createPageUrl("Events"));
+    } catch {
+      toast.error("The event could not be saved. Please try again.");
     } finally {
       setLoading(false);
     }

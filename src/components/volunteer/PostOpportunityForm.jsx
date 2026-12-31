@@ -31,6 +31,8 @@ export default function PostOpportunityForm({ rescueEmail, rescueName, onClose, 
       }
       return base44.entities.VolunteerOpportunity.create({
         ...data,
+        end_date: data.end_date || null,
+        spots_available: data.spots_available || null,
         rescue_email: rescueEmail,
         rescue_name: rescueName,
         contact_email: data.contact_email || rescueEmail,

@@ -1,3 +1,4 @@
+import { listLostFound, markReunited } from '@/lib/lostFound';
 import { apiFetch } from '@/lib/apiFetch';
 import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -74,7 +75,7 @@ export default function LostAndFound() {
   }, []);
 
   const canMarkReunited = (pet) =>
-    currentUser && (currentUser.role === 'admin' || currentUser.email === pet.reporter_email || currentUser.email === pet.contact_email);
+    currentUser && (currentUser.role === 'admin' || currentUser.id === pet.created_by);
 
   const haversineDistance = (lat1, lon1, lat2, lon2) => {
     const R = 3958.8;
@@ -89,7 +90,7 @@ export default function LostAndFound() {
 
   const { data: pets = [], isLoading } = useQuery({
     queryKey: ['lostFoundPets'],
-    queryFn: () => base44.entities.LostFoundPet.list('-created_date', 100)
+    queryFn: () => listLostFound()
   });
 
   const activePets = pets.filter((p) => !p.is_resolved && p.status !== 'reunited');
@@ -97,10 +98,7 @@ export default function LostAndFound() {
   const handleMarkReunited = async (pet) => {
     if (!confirm(`Mark ${pet.name || 'this pet'} as reunited? This will remove them from active listings.`)) return;
     try {
-      await base44.entities.LostFoundPet.update(pet.id, {
-        status: 'reunited',
-        reunited_date: new Date().toISOString().split('T')[0],
-      });
+      await markReunited(pet.id);
       queryClient.invalidateQueries({ queryKey: ['lostFoundPets'] });
       toast.success('Marked as reunited! 🎉');
     } catch (err) {
@@ -222,18 +220,23 @@ Only return matches with at least low confidence. If no matches, return empty ar
   };
 
   const handleCreateAlert = async (alertData) => {
+    if (!currentUser) { base44.auth.redirectToLogin(); return; }
     setSavingAlert(true);
-    await base44.entities.Alert.create(alertData);
-    queryClient.invalidateQueries(['alerts']);
+    try {
+      await base44.entities.Alert.create({ ...alertData, email: currentUser.email });
+      queryClient.invalidateQueries({ queryKey: ['alerts'] });
+      setShowAlertDialog(false);
+      setAlertSaved(true);
+    } catch {
+      toast.error('Your alert could not be saved. Please try again.');
+    }
     setSavingAlert(false);
-    setShowAlertDialog(false);
-    setAlertSaved(true);
   };
 
   const alertInitialData = results ? {
     name: `Photo Match Alert - ${results.breed_guess || results.species || 'Pet'}`,
-    email: '',
-    pet_type: results.species || 'any',
+    email: currentUser?.email || '',
+    pet_type: ['dog', 'cat', 'bird', 'rabbit', 'other'].includes(results.species) ? results.species : 'any',
     status_filter: 'both',
     breed: results.breed_guess || '',
     location_name: '',

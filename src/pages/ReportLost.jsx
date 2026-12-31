@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { base44 } from '@/api/supabaseClient';
 import { HERO_COLORS } from '@/lib/heroConfig';
 import { ArrowLeft, AlertTriangle, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import PetForm from '../components/pets/PetForm';
 import { toast } from 'sonner';
-import { fireMatchingAlerts } from '@/components/alerts/alertMatcher';
+import { reportPet } from '@/lib/lostFound';
 
 export default function ReportLost() {
   const navigate = useNavigate();
@@ -16,9 +15,14 @@ export default function ReportLost() {
 
   const handleSubmit = async (formData) => {
     setIsSubmitting(true);
-    const pet = await base44.entities.LostFoundPet.create({ ...formData, status: 'lost' });
-    toast.success('Lost pet report submitted successfully!');
-    navigate(createPageUrl('Home'));
+    try {
+      await reportPet('lost', formData);
+      toast.success('Lost pet report submitted successfully!');
+      navigate(createPageUrl('LostAndFound'));
+    } catch (err) {
+      toast.error(err.message || 'Your report could not be saved. Please try again.');
+      setIsSubmitting(false);
+    }
   };
 
   return (

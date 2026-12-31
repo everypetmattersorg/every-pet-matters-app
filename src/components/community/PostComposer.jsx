@@ -77,7 +77,6 @@ export default function PostComposer({ user, onPosted }) {
     try {
     const linkedPet = myPets.find(p => p.id === selectedPetId);
     const payload = {
-      author_email: user.email,
       author_name: user.full_name || user.email.split('@')[0],
       content,
       post_type: type,
@@ -90,7 +89,7 @@ export default function PostComposer({ user, onPosted }) {
       rsvp_emails: [],
       ...(type === 'event' ? {
         event_title: event.title,
-        event_date: event.date,
+        event_date: event.date || null,
         event_time: event.time,
         event_location: event.location,
       } : {})

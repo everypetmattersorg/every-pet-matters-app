@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,10 @@ export default function AlertForm({ initialData, onSubmit, isSubmitting, onCance
     photo_urls: []
   });
   const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    base44.auth.me().then(u => setForm(prev => ({ ...prev, email: u.email }))).catch(() => {});
+  }, []);
 
   const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
 
@@ -71,9 +75,9 @@ export default function AlertForm({ initialData, onSubmit, isSubmitting, onCance
             placeholder="e.g. Lost dogs near downtown" className="h-11 rounded-xl bg-slate-50 border-0" />
         </div>
         <div className="space-y-2">
-          <Label>Notification Email *</Label>
-          <Input required type="email" value={form.email} onChange={e => set('email', e.target.value)}
-            placeholder="you@email.com" className="h-11 rounded-xl bg-slate-50 border-0" />
+          <Label>Notification Email</Label>
+          <Input readOnly value={form.email} placeholder="sign in to get alerts" className="h-11 rounded-xl bg-slate-100 border-0 text-slate-500" />
+          <p className="text-xs text-slate-400">Alerts go to your account's email.</p>
         </div>
         <div className="space-y-2">
           <Label>Pet Type</Label>
@@ -98,10 +102,9 @@ export default function AlertForm({ initialData, onSubmit, isSubmitting, onCance
                <SelectValue />
              </SelectTrigger>
              <SelectContent>
+               <SelectItem value="both">Lost and found</SelectItem>
                <SelectItem value="lost">Lost</SelectItem>
-               <SelectItem value="found_no_issues">Found - No Issues</SelectItem>
-               <SelectItem value="found_injured">Found - Injured / Medical Issue</SelectItem>
-               <SelectItem value="trapping_help">Trapping Help Needed</SelectItem>
+               <SelectItem value="found">Found</SelectItem>
              </SelectContent>
            </Select>
          </div>

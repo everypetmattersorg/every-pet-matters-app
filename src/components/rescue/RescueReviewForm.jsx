@@ -22,8 +22,7 @@ export default function RescueReviewForm({ rescue, onReviewAdded, onCancel }) {
       
       await base44.entities.RescueReview.create({
         rescue_email: rescue.email,
-        reviewer_name: user.full_name,
-        reviewer_email: user.email,
+        reviewer_name: user.full_name || 'A member',
         rating: formData.rating,
         title: formData.title,
         comment: formData.comment,

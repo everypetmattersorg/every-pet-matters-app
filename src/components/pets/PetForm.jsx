@@ -34,12 +34,14 @@ export default function PetForm({ initialData, onSubmit, isSubmitting, formType 
     allow_email_contact: false
   });
   
+  const [signedIn, setSignedIn] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [identifying, setIdentifying] = useState(false);
   const [emailOptions, setEmailOptions] = useState([]);
   const [loadingEmails, setLoadingEmails] = useState(true);
 
   useEffect(() => {
+    base44.auth.isAuthenticated().then(setSignedIn);
     fetchEmailOptions();
   }, []);
 
@@ -130,7 +132,7 @@ export default function PetForm({ initialData, onSubmit, isSubmitting, formType 
     // Geocode the location using Nominatim
     let geoData = {};
     const locationQuery = `${formData.city}, ${formData.state}`;
-    if (locationQuery.trim() !== ',') {
+    if (locationQuery.trim() !== ',') try {
       const res = await fetch(
         `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(locationQuery)}&format=json&limit=1`
       );
@@ -138,9 +140,16 @@ export default function PetForm({ initialData, onSubmit, isSubmitting, formType 
       if (results.length > 0) {
         geoData = { latitude: parseFloat(results[0].lat), longitude: parseFloat(results[0].lon) };
       }
-    }
+    } catch { /* the report still works without a map pin */ }
     onSubmit({ ...formData, ...geoData });
   };
+
+  if (signedIn === false) return (
+    <div className="bg-white rounded-2xl p-8 text-center space-y-4 shadow-sm">
+      <p className="text-slate-700">Please sign in to report a pet, so you can update the listing and hear from people who can help.</p>
+      <Button type="button" onClick={() => base44.auth.redirectToLogin()}>Sign in or create an account</Button>
+    </div>
+  );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
@@ -419,7 +428,7 @@ export default function PetForm({ initialData, onSubmit, isSubmitting, formType 
               checked={formData.allow_email_contact}
               onCheckedChange={(v) => handleChange('allow_email_contact', v)}
             />
-            <Label className="text-sm leading-relaxed">I allow other users to reach out to me via email (which will be cloaked and forwarded to my email address) in order to help reunite this pet with its owner.</Label>
+            <Label className="text-sm leading-relaxed">Let people message me about this pet. Messages come to my email, and my address stays hidden unless I reply. If this is off, nobody can contact you through the listing.</Label>
           </div>
         </CardContent>
       </Card>

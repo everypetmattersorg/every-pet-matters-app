@@ -52,7 +52,7 @@ export default function RescueDashboard() {
 
   const { data: volunteers = [] } = useQuery({
     queryKey: ["dashboardVolunteers", rescueEmail],
-    queryFn: () => base44.entities.VolunteerInterest.filter({ rescue_email: rescueEmail }, "-created_date", 100),
+    queryFn: () => base44.entities.VolunteerApplication.filter({ rescue_email: rescueEmail }, "-created_date", 100),
     enabled: !!rescueEmail,
   });
 

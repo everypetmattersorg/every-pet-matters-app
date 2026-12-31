@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useState } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,20 +44,23 @@ export default function ServiceDetail({ service, currentUser, onClose }) {
   });
 
   const avgRating = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
-  const alreadyReviewed = reviews.some(r => r.reviewer_email === currentUser?.email);
+  const alreadyReviewed = reviews.some(r => !!currentUser && r.created_by === currentUser.id);
 
   const handleReview = async () => {
     if (!currentUser || !comment.trim()) return;
     setSubmitting(true);
+    try {
     await base44.entities.ServiceReview.create({
       service_id: service.id,
-      reviewer_email: currentUser.email,
       reviewer_name: currentUser.full_name || currentUser.email.split('@')[0],
       rating,
       comment: comment.trim(),
       would_recommend: recommend,
     });
     setComment('');
+    } catch {
+      toast.error('Your review could not be saved. Please try again.');
+    }
     setSubmitting(false);
     queryClient.invalidateQueries({ queryKey: ['reviews', service.id] });
     queryClient.invalidateQueries({ queryKey: ['services'] });

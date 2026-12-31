@@ -107,7 +107,7 @@ function createEntityClient(entityName) {
 
     create: async (payload) => {
       const { data: { user } } = await supabase.auth.getUser();
-      const row = { ...payload };
+      const row = { id: crypto.randomUUID(), ...payload };
       if (user) row.created_by = user.id;
       const { error } = await supabase.from(table).insert(row);
       if (error) throw error;

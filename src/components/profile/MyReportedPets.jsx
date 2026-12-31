@@ -1,5 +1,5 @@
+import { listMyReports, deleteReport } from '@/lib/lostFound';
 import React from 'react';
-import { base44 } from '@/api/supabaseClient';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -15,15 +15,12 @@ export default function MyReportedPets({ userEmail }) {
   const { data: pets = [], isLoading } = useQuery({
     queryKey: ['myReportedPets', userEmail],
     queryFn: () =>
-      base44.entities.Pet.filter(
-        { contact_email: userEmail },
-        '-created_date'
-      ),
+      listMyReports(),
     enabled: !!userEmail,
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (petId) => base44.entities.Pet.delete(petId),
+    mutationFn: (petId) => deleteReport(petId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['myReportedPets'] });
     },

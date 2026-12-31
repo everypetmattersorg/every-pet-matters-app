@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useState } from 'react';
 import { base44 } from '@/api/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -18,8 +19,8 @@ const CATEGORIES = [
   { value: 'other', label: '📍 Other' },
 ];
 
-export default function AddServiceForm({ user, onSaved, onClose }) {
-  const [data, setData] = useState({ added_by_email: user?.email, accepts_bookings: false });
+export default function AddServiceForm({ onSaved, onClose }) {
+  const [data, setData] = useState({ accepts_bookings: false });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -35,10 +36,15 @@ export default function AddServiceForm({ user, onSaved, onClose }) {
   };
 
   const handleSave = async () => {
+    if (!data.name?.trim() || !data.category || !data.address?.trim()) return toast.error('Please add a name, category and address.');
     setSaving(true);
-    await base44.entities.Service.create(data);
+    try {
+      await base44.entities.Service.create(data);
+      onSaved();
+    } catch {
+      toast.error('The service could not be added. Please try again.');
+    }
     setSaving(false);
-    onSaved();
   };
 
   return (

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '@/api/supabaseClient';
 import { base44 } from '@/api/supabaseClient';
+import { volunteerRequest } from '@/lib/volunteer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,38 +16,28 @@ export default function VolunteerSignup() {
   const rescueEmailParam = params.get('rescue');
 
   const [step, setStep] = useState('loading'); // loading | form | done | error
-  const [invite, setInvite] = useState(null);
   const [rescue, setRescue] = useState(null);
-  const [user, setUser] = useState(null);
-  const [form, setForm] = useState({ name: '', phone: '', message: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     (async () => {
       const u = await base44.auth.me().catch(() => null);
-      setUser(u);
 
       if (token) {
-        // Invite flow — look up the pending record
-        const { data, error } = await supabase
-          .from('volunteer_applications')
-          .select('*')
-          .eq('invite_token', token)
-          .single();
-        if (error || !data) { setStep('error'); return; }
-        if (data.status !== 'invited') { setStep('error'); return; }
-        setInvite(data);
-        if (u?.name) setForm(f => ({ ...f, name: u.name }));
-        // Fetch rescue name
-        const { data: r } = await supabase.from('rescues').select('name,logo_url').eq('email', data.rescue_email).single();
-        setRescue(r);
+        // Invite flow
+        const r = await fetch(`/api/volunteer?token=${encodeURIComponent(token)}`);
+        if (!r.ok) { setStep('error'); return; }
+        const invite = await r.json();
+        setRescue(invite.rescue);
+        if (u?.full_name) setForm(f => ({ ...f, name: u.full_name }));
         setStep('form');
       } else if (rescueEmailParam) {
         // Self-apply to a specific rescue
-        const { data: r } = await supabase.from('rescues').select('name,logo_url,accept_volunteer_applications,email').eq('email', rescueEmailParam).single();
+        const { data: r } = await supabase.from('rescues').select('name,logo_url,email').eq('email', rescueEmailParam).single();
         if (!r) { setStep('error'); return; }
         setRescue(r);
-        if (u?.name) setForm(f => ({ ...f, name: u.name }));
+        setForm(f => ({ ...f, name: u?.full_name || '', email: u?.email || '' }));
         setStep('form');
       } else {
         setStep('error');
@@ -58,31 +49,7 @@ export default function VolunteerSignup() {
     if (!form.name.trim()) { toast.error('Please enter your name'); return; }
     setSubmitting(true);
     try {
-      const rescueEmail = invite?.rescue_email || rescueEmailParam;
-      if (token && invite) {
-        // Update the existing invite record
-        await supabase.from('volunteer_applications').update({
-          volunteer_name: form.name.trim(),
-          volunteer_phone: form.phone.trim(),
-          message: form.message.trim(),
-          status: 'pending',
-          volunteer_email: user?.email || invite.volunteer_email,
-          invite_token: null,
-          responded_at: new Date().toISOString(),
-          updated_date: new Date().toISOString(),
-        }).eq('id', invite.id);
-      } else {
-        // New self-application
-        await supabase.from('volunteer_applications').insert({
-          rescue_email: rescueEmail,
-          volunteer_name: form.name.trim(),
-          volunteer_email: user?.email || '',
-          volunteer_phone: form.phone.trim(),
-          message: form.message.trim(),
-          status: 'pending',
-          source: 'self',
-        });
-      }
+      await volunteerRequest(token ? { action: 'accept', token, ...form } : { action: 'apply', rescue_email: rescueEmailParam, ...form });
       setStep('done');
     } catch (err) {
       toast.error(err.message || 'Something went wrong');
@@ -150,6 +117,12 @@ export default function VolunteerSignup() {
             <Label className="mb-1.5 block">Your name <span className="text-red-500">*</span></Label>
             <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Jane Smith" />
           </div>
+          {!token && (
+            <div>
+              <Label className="mb-1.5 block">Email <span className="text-red-500">*</span></Label>
+              <Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="you@example.com" />
+            </div>
+          )}
           <div>
             <Label className="mb-1.5 block">Phone number <span className="text-muted-foreground font-normal">(optional)</span></Label>
             <Input type="tel" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="(555) 000-0000" />
