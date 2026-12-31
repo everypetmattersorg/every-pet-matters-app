@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { HERO_COLORS } from "@/lib/heroConfig";
-import { base44 } from '@/api/supabaseClient';
+import { base44, supabase } from '@/api/supabaseClient';
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +37,7 @@ export default function FosterNetwork() {
   // User's own applications
   const { data: myApplications = [], isLoading: loadingMyApps, refetch: refetchApps } = useQuery({
     queryKey: ["myFosterApps", user?.email, myAppsUpdated],
-    queryFn: () => base44.entities.FosterApplication.filter({ applicant_email: user.email }, "-created_date", 50),
+    queryFn: () => supabase.rpc('my_foster_applications').then(({ data, error }) => { if (error) throw error; return data; }),
     enabled: !!user?.email
   });
 

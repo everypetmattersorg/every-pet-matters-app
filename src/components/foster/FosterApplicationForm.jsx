@@ -1,5 +1,5 @@
-import { apiFetch } from '@/lib/apiFetch';
-import { useState } from "react";
+import { submitApplication } from '@/lib/submitApplication';
+import { useEffect, useState } from "react";
 import { base44 } from '@/api/supabaseClient';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,8 +12,10 @@ export default function FosterApplicationForm({ rescue, pet, onSuccess, onCancel
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState(null);
   const [form, setForm] = useState({
     applicant_name: "",
+    applicant_email: "",
     applicant_phone: "",
     home_type: "",
     has_yard: false,
@@ -31,6 +33,11 @@ export default function FosterApplicationForm({ rescue, pet, onSuccess, onCancel
 
   const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
 
+  // Signed-in people don't have to retype their email
+  useEffect(() => {
+    base44.auth.me().then(u => setForm(prev => ({ ...prev, applicant_email: prev.applicant_email || u.email }))).catch(() => {});
+  }, []);
+
   const togglePetType = (type) => {
     set("preferred_pet_types", form.preferred_pet_types.includes(type)
       ? form.preferred_pet_types.filter(t => t !== type)
@@ -39,30 +46,13 @@ export default function FosterApplicationForm({ rescue, pet, onSuccess, onCancel
 
   const handleSubmit = async () => {
     setLoading(true);
+    setError(null);
     try {
-      const user = await base44.auth.me().catch(() => null);
-      await base44.entities.FosterApplication.create({
-        ...form,
-        applicant_email: user?.email || "",
-        rescue_email: rescue.email,
-        rescue_name: rescue.name,
-        pet_id: pet?.id || "",
-        pet_name: pet?.name || "",
-        status: "pending",
-        messages: [],
-      });
-      apiFetch('/api/application-submitted', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'foster',
-          application: { ...form, applicant_email: user?.email || '', pet_name: pet?.name || '' },
-          rescue_email: rescue?.application_notification_email || rescue?.email,
-          rescue_name: rescue?.name,
-        }),
-      }).catch(() => {});
+      await submitApplication('foster', { ...form, pet_id: pet?.id, pet_name: pet?.name }, rescue);
       setSubmitted(true);
       if (onSuccess) onSuccess();
+    } catch (err) {
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -98,6 +88,10 @@ export default function FosterApplicationForm({ rescue, pet, onSuccess, onCancel
             <div>
               <label className="text-sm font-medium text-slate-700 block mb-1">Full Name *</label>
               <Input value={form.applicant_name} onChange={e => set("applicant_name", e.target.value)} placeholder="Jane Doe" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-slate-700 block mb-1">Email *</label>
+              <Input type="email" value={form.applicant_email} onChange={e => set("applicant_email", e.target.value)} placeholder="you@example.com" />
             </div>
             <div>
               <label className="text-sm font-medium text-slate-700 block mb-1">Phone Number</label>
@@ -196,6 +190,8 @@ export default function FosterApplicationForm({ rescue, pet, onSuccess, onCancel
         </div>
       )}
 
+      {error && <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-3">{error}</p>}
+
       {/* Navigation */}
       <div className="flex justify-between gap-3 pt-2">
         <Button type="button" variant="outline" onClick={step === 1 ? onCancel : () => setStep(s => s - 1)}>
@@ -203,7 +199,7 @@ export default function FosterApplicationForm({ rescue, pet, onSuccess, onCancel
         </Button>
         {step < 3 ? (
           <Button type="button" className="bg-rose-500 hover:bg-rose-600"
-            disabled={step === 1 && !form.applicant_name}
+            disabled={step === 1 && (!form.applicant_name || !form.applicant_email)}
             onClick={() => setStep(s => s + 1)}>
             Next
           </Button>

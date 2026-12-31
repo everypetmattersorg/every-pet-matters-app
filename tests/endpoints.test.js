@@ -6,7 +6,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
 process.env.RESEND_API_KEY = 're_test';
 process.env.ANTHROPIC_API_KEY = 'k';
 
-let hits, sent, aiCalls;
+let hits, sent, aiCalls, saved, saveFails;
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (input, init = {}) => {
   const url = String(input.url || input);
@@ -14,7 +14,8 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.includes('/auth/v1/user')) return headers.get('authorization') === 'Bearer good' ? reply({ id: 'u1', email: 'a@b.co' }) : reply({ msg: 'bad' }, 401);
   if (url.includes('/rpc/hit_rate_limit')) { const k = JSON.parse(init.body).p_key; hits[k] = (hits[k] || 0) + 1; return reply(hits[k]); }
   if (url.includes('/rest/v1/profiles')) return reply({ role: 'user' });
-  if (url.includes('/rest/v1/rescues')) return reply(url.includes('eq.rescue%40x.org') ? [{ id: 1 }] : []);
+  if (url.includes('/rest/v1/rescues')) return reply(url.includes('eq.rescue%40x.org') ? [{ name: 'X Rescue', email: 'rescue@x.org' }] : url.includes('eq.closed%40x.org') ? [{ name: 'Closed', email: 'closed@x.org', accept_adopt_applications: false }] : []);
+  if (/adoption_applications|foster_applications/.test(url)) { if (saveFails) return reply({ message: 'no' }, 400); saved.push({ url, ...JSON.parse(init.body) }); return reply({ id: 'a1' }); }
   if (url.includes('/rest/v1/')) return reply([]);
   if (url.includes('resend.com')) { sent.push(JSON.parse(init.body)); return reply({ id: 'e1' }); }
   if (url.includes('anthropic.com')) { aiCalls++; return reply({ content: [{ type: 'text', text: 'hi' }] }); }
@@ -26,7 +27,7 @@ const call = async (name, body, token) => {
   await handler({ method: 'POST', body, query: {}, headers: { 'x-real-ip': '1.2.3.4', ...(token ? { authorization: `Bearer ${token}` } : {}) } }, res);
   return status;
 };
-test.beforeEach(() => { hits = {}; sent = []; aiCalls = 0; });
+test.beforeEach(() => { hits = {}; sent = []; aiCalls = 0; saved = []; saveFails = false; });
 
 test('send-email needs a real login and never sends caller HTML', async () => {
   const mail = { to: 'x@y.co', subject: 'Hi', message: 'a <b>c</b>', html: '<script>1</script>' };
@@ -57,12 +58,31 @@ test('chatbot works for visitors within limits', async () => {
   assert.equal(await call('invoke-llm', { prompt: 'hello' }, 'good'), 200);
   assert.equal(aiCalls, 2);
 });
-test('application notices only go to known rescues; invites need a login', async () => {
-  const app = { type: 'adopt', application: { applicant_name: '<b>x' } };
-  assert.equal(await call('application-submitted', { ...app, rescue_email: 'victim@y.co' }), 400);
-  assert.equal(await call('application-submitted', { ...app, rescue_email: 'rescue@x.org' }), 200);
+const adoption = { type: 'adopt', rescue_email: 'rescue@x.org', application: { pet_id: 'p1', pet_name: 'Leo', applicant_name: '<b>x', applicant_email: 'v@w.co', applicant_phone: '555', address: '1 Main', status: 'approved' } };
+test('applications are saved, then emailed to the rescue; no login needed', async () => {
+  assert.equal(await call('application-submitted', adoption), 200);
+  assert.equal(saved[0].status, 'pending');
+  assert.equal(saved[0].rescue_email, 'rescue@x.org');
+  assert.equal(saved[0].created_by, null);
+  assert.deepEqual(sent[0].to, ['rescue@x.org']);
   assert.ok(sent[0].html.includes('&lt;b&gt;x'));
-  assert.equal(await call('volunteer-invite', { invite_email: 'x@y.co', rescue_email: 'rescue@x.org' }), 401);
+  const foster = { type: 'foster', rescue_email: 'rescue@x.org', application: { applicant_name: 'P', motivation: 'dogs' } };
+  assert.equal(await call('application-submitted', foster), 400);
+  assert.equal(await call('application-submitted', foster, 'good'), 200);
+  assert.equal(saved[1].applicant_email, 'a@b.co');
+  assert.equal(saved[1].created_by, 'u1');
+});
+test('applications: unknown or closed rescues and failed saves send nothing', async () => {
+  assert.equal(await call('application-submitted', { ...adoption, rescue_email: 'victim@y.co' }), 400);
+  assert.equal(await call('application-submitted', { ...adoption, rescue_email: 'closed@x.org' }), 400);
+  saveFails = true;
+  assert.equal(await call('application-submitted', adoption), 500);
+  assert.equal(sent.length, 0);
+});
+test('volunteer invites need a login and your own organization', async () => {
+  const invite = { invite_email: 'x@y.co', rescue_email: 'rescue@x.org' };
+  assert.equal(await call('volunteer-invite', invite), 401);
+  assert.equal(await call('volunteer-invite', invite, 'good'), 403);
 });
 test('bell notifications need a login, a known type and an on-site link', async () => {
   const n = { user_email: 'x@y.co', type: 'pet_alert', title: 'T', message: 'M', action_url: '/Volunteer' };

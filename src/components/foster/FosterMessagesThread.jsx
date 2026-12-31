@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { base44 } from '@/api/supabaseClient';
+import { supabase } from '@/api/supabaseClient';
+import { toast } from 'sonner';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send, Loader2 } from "lucide-react";
@@ -14,16 +15,10 @@ export default function FosterMessagesThread({ application, currentUser, onUpdat
   const sendMessage = async () => {
     if (!message.trim()) return;
     setSending(true);
-    const newMsg = {
-      sender_email: currentUser.email,
-      sender_name: currentUser.full_name || currentUser.email,
-      content: message.trim(),
-      timestamp: new Date().toISOString(),
-    };
-    const updated = [...messages, newMsg];
-    await base44.entities.FosterApplication.update(application.id, { messages: updated });
-    setMessage("");
+    const { data: updated, error } = await supabase.rpc('send_foster_message', { p_application: application.id, p_content: message });
     setSending(false);
+    if (error) { toast.error('Your message could not be sent. Please try again.'); return; }
+    setMessage("");
     if (onUpdated) onUpdated({ ...application, messages: updated });
   };
 
