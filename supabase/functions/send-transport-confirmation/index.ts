@@ -1,9 +1,32 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Values below go into HTML emails
+// deno-lint-ignore no-explicit-any
+const esc = (v: any): any =>
+  typeof v === 'string' ? v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
+    : Array.isArray(v) ? v.map(esc)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, esc(x)]))
+    : v;
+const oneLine = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+
+// The signed-in user, and whether they may act on this run
+// deno-lint-ignore no-explicit-any
+async function canManage(supabase: any, req: Request, run: any): Promise<boolean> {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
+  if (!token || !run) return false;
+  const { data, error } = await supabase.auth.getUser(token);
+  const user = data?.user;
+  if (error || !user) return false;
+  if (run.created_by === user.id || run.created_by?.toLowerCase() === user.email?.toLowerCase()) return true;
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+  return profile?.role === 'admin';
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -11,12 +34,22 @@ serve(async (req) => {
   }
 
   try {
-    const { volunteer_name, volunteer_email, run_name, transport_date, leg, status } = await req.json();
-
-    if (!volunteer_email) {
-      return new Response(JSON.stringify({ error: 'No email address' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    // The email is written from the saved sign-up, never from what the caller sends
+    const { signup_id } = await req.json();
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { data: signup } = signup_id
+      ? await supabase.from('transport_volunteer_signups').select('*, transport_runs(*), transport_legs(*)').eq('id', signup_id).single()
+      : { data: null };
+    if (!(await canManage(supabase, req, signup?.transport_runs))) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+    const { volunteer_email, status } = signup;
+    const { transport_date } = signup.transport_runs;
+    const volunteer_name = esc(signup.volunteer_name);
+    const run_name = esc(signup.transport_runs.run_name || 'Transport Run');
+    const leg = esc(signup.transport_legs);
+    if (!volunteer_email || !['confirmed', 'declined'].includes(status)) {
+      return new Response(JSON.stringify({ error: 'Nothing to send' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     const resendKey = Deno.env.get('RESEND_API_KEY');
@@ -69,8 +102,8 @@ serve(async (req) => {
 
     const isConfirmed = status === 'confirmed';
     const subject = isConfirmed
-      ? `You're confirmed for the ${run_name} transport run!`
-      : `Update on your transport signup for ${run_name}`;
+      ? `You're confirmed for the ${signup.transport_runs.run_name || ''} transport run!`
+      : `Update on your transport signup for ${signup.transport_runs.run_name || ''}`;
 
     const html = `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#1a202c;">
@@ -99,7 +132,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: 'Every Pet Matters <transport@everypetmatters.org>',
         to: [volunteer_email],
-        subject,
+        subject: oneLine(subject),
         html,
       }),
     });
@@ -113,7 +146,8 @@ serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    console.error(err);
+    return new Response(JSON.stringify({ error: 'Could not send the email' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

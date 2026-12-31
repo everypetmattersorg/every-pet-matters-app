@@ -287,7 +287,7 @@ function ConnectionsTab() {
           body: JSON.stringify({ connection_id: conn.id }),
         });
         const text = await res.text();
-        console.log('[sync response]', res.status, text);
+        
         const data = text ? JSON.parse(text) : {};
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}: ${text.slice(0, 200)}`);
         toast.success(`Synced ${data.animals_synced ?? 0} animals for ${conn.shelter_name}!`);
