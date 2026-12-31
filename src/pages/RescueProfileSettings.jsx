@@ -6,9 +6,6 @@ import { Loader2, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import EditRescueProfileForm from '@/components/rescue/EditRescueProfileForm';
-import APIIntegrationSettings from '@/components/rescue/APIIntegrationSettings';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Zap } from 'lucide-react';
 
 export default function RescueProfileSettings() {
   const [user, setUser] = useState(null);
@@ -71,39 +68,21 @@ export default function RescueProfileSettings() {
 
       {/* Content */}
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <Tabs defaultValue="profile" className="mb-8">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
-            <TabsTrigger value="profile">Profile Settings</TabsTrigger>
-            <TabsTrigger value="integrations" className="flex items-center gap-2">
-              <Zap className="w-4 h-4" />
-              <span className="hidden sm:inline">Integrations</span>
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="profile">
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-              {isLoading ? (
-                <div className="flex justify-center py-12">
-                  <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
-                </div>
-              ) : (
-                <EditRescueProfileForm
-                  rescue={rescue}
-                  userEmail={user?.email}
-                  onSaved={() => {
-                    queryClient.invalidateQueries({ queryKey: ['rescue-profile'] });
-                  }}
-                />
-              )}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+          {isLoading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
             </div>
-          </TabsContent>
-
-          <TabsContent value="integrations">
-            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-              {user && <APIIntegrationSettings rescueEmail={user.email} />}
-            </div>
-          </TabsContent>
-        </Tabs>
+          ) : (
+            <EditRescueProfileForm
+              rescue={rescue}
+              userEmail={user?.email}
+              onSaved={() => {
+                queryClient.invalidateQueries({ queryKey: ['rescue-profile'] });
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

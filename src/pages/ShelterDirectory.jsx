@@ -1,4 +1,3 @@
-import { apiFetch } from '@/lib/apiFetch';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/supabaseClient';
@@ -6,23 +5,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
-import { toast } from 'sonner';
-import { Mail, Phone, Loader2, ChevronRight, MapPin, ArrowLeft, Handshake } from 'lucide-react';
+import { Mail, Phone, Loader2, MapPin, ArrowLeft } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useNavigate, Link } from 'react-router-dom';
 import ShelterMap from '@/components/shelters/ShelterMap';
 
 export default function ShelterDirectory() {
   const navigate = useNavigate();
-  const [selectedShelter, setSelectedShelter] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterShelterName, setFilterShelterName] = useState('');
   const [filterLocation, setFilterLocation] = useState('');
   const [filterSpecies, setFilterSpecies] = useState('');
-  const [partnershipForm, setPartnershipForm] = useState({ notes: '' });
-  const [submitting, setSubmitting] = useState(false);
   const [viewMode, setViewMode] = useState('grid');
 
   const { data: connections = [], isLoading: sheltersLoading } = useQuery({
@@ -33,11 +26,6 @@ export default function ShelterDirectory() {
   const { data: allPets = [] } = useQuery({
     queryKey: ['directory-pets'],
     queryFn: () => base44.entities.Pet.list('-created_date', 1000)
-  });
-
-  const { data: user } = useQuery({
-    queryKey: ['directory-user'],
-    queryFn: () => base44.auth.me().catch(() => null)
   });
 
   const { data: allShelterDetails = [] } = useQuery({
@@ -79,41 +67,6 @@ export default function ShelterDirectory() {
       return matchesSearch && matchesName && matchesLocation && matchesSpecies;
     });
   }, [shelterNames, allPets, allShelterDetails, searchTerm, filterShelterName, filterLocation, filterSpecies]);
-
-  const handlePartnershipRequest = async () => {
-    setSubmitting(true);
-    try {
-      const initiatorInfo = user
-        ? { initiator_shelter_id: user.id, initiator_shelter_name: user.affiliated_organization || user.full_name, initiator_email: user.email }
-        : { initiator_shelter_id: 'guest', initiator_shelter_name: 'Guest', initiator_email: 'inquiry@petpawtner.com' };
-
-      const partnership = await base44.entities.ShelterPartnership.create({
-        ...initiatorInfo,
-        partner_shelter_id: selectedShelter.id || 'unknown',
-        partner_shelter_name: selectedShelter.shelter_name,
-        partner_email: selectedShelter.contact_email || 'info@shelter.com',
-        status: 'pending',
-        notes: partnershipForm.notes
-      });
-
-      await apiFetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: selectedShelter.contact_email || 'info@shelter.com',
-          subject: 'New Partnership Request on Every Pet Matters',
-          message: `${initiatorInfo.initiator_shelter_name} has sent you a partnership request${partnershipForm.notes ? ':\n\n' + partnershipForm.notes : '.'}`
-        })
-      });
-
-      toast.success('Partnership request sent and notification delivered!');
-      setSelectedShelter(null);
-      setPartnershipForm({ notes: '' });
-    } catch (err) {
-      toast.error('Failed to send partnership request');
-    }
-    setSubmitting(false);
-  };
 
   const getPetCount = (shelterName, location) =>
     allPets.filter(p => p.source === shelterName && (!location || p.location === location) && p.adoption_status !== 'Adopted' && p.adoption_status !== 'Transferred').length;
@@ -291,66 +244,11 @@ export default function ShelterDirectory() {
                     </div>
                   </div>
                 </CardContent>
-                {user && (
-                  <div className="border-t p-4" onClick={e => e.stopPropagation()}>
-                    <Button
-                      size="sm"
-                      className="w-full gap-2"
-                      onClick={() => setSelectedShelter(shelter)}
-                    >
-                      Learn More <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                )}
               </Card>
             ))}
           </div>
         )}
       </div>
-
-      {selectedShelter && (
-        <Dialog open={!!selectedShelter} onOpenChange={() => setSelectedShelter(null)}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Partner with {selectedShelter.shelter_name}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 pt-4">
-              <div className="p-3 rounded-lg bg-muted space-y-2">
-                <p className="font-semibold text-sm">{selectedShelter.shelter_name}</p>
-                {selectedShelter.contact_email && (
-                  <a href={`mailto:${selectedShelter.contact_email}`} className="text-xs text-blue-600 hover:underline flex items-center gap-1">
-                    <Mail className="w-3 h-3" /> {selectedShelter.contact_email}
-                  </a>
-                )}
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="partnership-notes" className="text-xs">Tell them about your organization</Label>
-                <Textarea
-                  id="partnership-notes"
-                  value={partnershipForm.notes}
-                  onChange={e => setPartnershipForm(f => ({ ...f, notes: e.target.value }))}
-                  placeholder="Describe partnership goals..."
-                  rows={4}
-                />
-              </div>
-              <div className="flex gap-2">
-                {selectedShelter.contact_email && (
-                  <Button variant="outline" size="sm" asChild>
-                    <a href={`mailto:${selectedShelter.contact_email}`} className="flex items-center gap-2">
-                      <Mail className="w-4 h-4" /> Email
-                    </a>
-                  </Button>
-                )}
-                <Button onClick={handlePartnershipRequest} disabled={submitting} className="flex-1">
-                  {submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Handshake className="w-4 h-4 mr-2" />}
-                  Send
-                </Button>
-                <Button variant="outline" onClick={() => setSelectedShelter(null)}>Cancel</Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
     </div>
   );
 }

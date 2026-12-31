@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
-import { Search, Loader2, Heart, MapPin, Users, Star, Calendar, PawPrint, Grid3x3, Map } from "lucide-react";
+import { Search, Loader2, Heart, MapPin, Users, Calendar, PawPrint, Grid3x3, Map } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import RescueDirectoryMap from "@/components/rescue/RescueDirectoryMap";
 
@@ -26,11 +26,6 @@ export default function RescueDirectory() {
     queryFn: () => base44.entities.Rescue.list("-updated_date", 100)
   });
 
-  const { data: reviews = [] } = useQuery({
-    queryKey: ["rescue-reviews"],
-    queryFn: () => base44.entities.RescueReview.list("-created_date", 500)
-  });
-
   const { data: events = [] } = useQuery({
     queryKey: ["rescue-events"],
     queryFn: () => base44.entities.RescueEvent.list("-event_date", 500)
@@ -47,25 +42,6 @@ export default function RescueDirectory() {
 
   const getEventCount = (rescueEmail) => {
     return eventsMap[rescueEmail]?.length || 0;
-  };
-
-  // Calculate average ratings per rescue
-  const ratingsMap = {};
-  reviews.forEach((review) => {
-    if (!ratingsMap[review.rescue_email]) {
-      ratingsMap[review.rescue_email] = [];
-    }
-    ratingsMap[review.rescue_email].push(review.rating);
-  });
-
-  const getAverageRating = (rescueEmail) => {
-    const ratings = ratingsMap[rescueEmail];
-    if (!ratings || ratings.length === 0) return null;
-    return (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1);
-  };
-
-  const getRatingCount = (rescueEmail) => {
-    return ratingsMap[rescueEmail]?.length || 0;
   };
 
   const filteredRescues = rescues.filter((rescue) => {
@@ -278,9 +254,6 @@ export default function RescueDirectory() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredRescues.map((rescue) => {
-            const avgRating = getAverageRating(rescue.email);
-            const ratingCount = getRatingCount(rescue.email);
-
             return (
               <Link key={rescue.id} to={`${createPageUrl("RescueProfile")}?email=${rescue.email}`}>
                   <div className="h-full bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
@@ -305,26 +278,6 @@ export default function RescueDirectory() {
                           </span>
                         </div>
 
-                        {/* Rating */}
-                        {avgRating &&
-                      <div className="flex items-center gap-2 mb-2">
-                            <div className="flex gap-0.5">
-                              {[...Array(5)].map((_, i) =>
-                          <Star
-                            key={i}
-                            className={`w-3.5 h-3.5 ${
-                            i < Math.round(avgRating) ?
-                            "fill-amber-400 text-amber-400" :
-                            "text-slate-300"}`
-                            } />
-
-                          )}
-                            </div>
-                            <span className="text-xs font-semibold text-slate-700">
-                              {avgRating} ({ratingCount})
-                            </span>
-                          </div>
-                      }
                       </div>
 
                       {/* Location */}

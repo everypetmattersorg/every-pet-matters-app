@@ -56,12 +56,6 @@ export default function RescueDashboard() {
     enabled: !!rescueEmail,
   });
 
-  const { data: reviews = [] } = useQuery({
-    queryKey: ["dashboardReviews", rescueEmail],
-    queryFn: () => base44.entities.RescueReview.filter({ rescue_email: rescueEmail }, "-created_date", 100),
-    enabled: !!rescueEmail,
-  });
-
   const { data: applications = [] } = useQuery({
     queryKey: ["dashboardApplications", rescueEmail],
     queryFn: async () => {
@@ -144,8 +138,6 @@ export default function RescueDashboard() {
             <PerformanceMetrics
               pets={pets}
               applications={applications}
-              events={events}
-              reviews={reviews}
             />
 
             {/* Urgent Pets Section */}
@@ -160,7 +152,7 @@ export default function RescueDashboard() {
             {/* Additional Metrics */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <VolunteerMetrics volunteers={volunteers} />
-              <EngagementOverview pets={pets} events={events} volunteers={volunteers} reviews={reviews} />
+              <EngagementOverview pets={pets} events={events} volunteers={volunteers} />
             </div>
           </TabsContent>
 

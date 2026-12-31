@@ -79,7 +79,7 @@ export default function Layout({ children, currentPageName }) {
   const profileActive = ["Profile", "MyPetsHub", "Preferences"].includes(currentPageName);
   const lostFoundActive = ["LostAndFound"].includes(currentPageName);
   const servicesActive = ["Services", "Discounts"].includes(currentPageName);
-  const communityActive = ["Community", "Resources", "Events", "Volunteer", "Donations"].includes(currentPageName);
+  const communityActive = ["Community", "Resources", "Events", "Volunteer"].includes(currentPageName);
   const adoptActive = ["Adopt", "Urgent", "Recommendations"].includes(currentPageName);
 
   return (
@@ -326,17 +326,6 @@ export default function Layout({ children, currentPageName }) {
                   
                     <Zap className="w-4 h-4" /> Volunteer
                   </Link>
-                  <Link
-                  to={createPageUrl("Donations")}
-                  onClick={() => setCommunityOpen(false)}
-                  className={`flex items-center gap-2.5 px-4 py-2 text-sm transition-colors ${
-                  currentPageName === "Donations" ?
-                  "text-rose-600 bg-rose-50" :
-                  "text-slate-600 hover:bg-slate-50"}`
-                  }>
-                  
-                    <Heart className="w-4 h-4" /> Donate
-                  </Link>
                 </div>
               }
             </div>
@@ -512,7 +501,6 @@ export default function Layout({ children, currentPageName }) {
           <Link to={createPageUrl("Community")} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><Users className="w-4 h-4" /> Community</Link>
           <Link to={createPageUrl("Resources")} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><BookOpen className="w-4 h-4" /> Resources</Link>
           <Link to={createPageUrl("Volunteer")} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><Zap className="w-4 h-4" /> Volunteer</Link>
-          <Link to={createPageUrl("Donations")} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white hover:bg-white/10 text-sm"><Heart className="w-4 h-4" /> Donate</Link>
 
           <div className="border-t border-white/10 my-2" />
           {user ? (

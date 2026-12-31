@@ -1,7 +1,7 @@
 // Puts a notification in another user's bell. Signed-in users only.
 import { db, getCaller, underLimit, DAY, isEmail, oneLine } from './_lib/guard.js';
 
-const TYPES = ['volunteer_approved', 'volunteer_declined', 'volunteer_opportunity', 'pet_alert', 'adoption_finalized', 'resource_approved'];
+const TYPES = ['volunteer_approved', 'volunteer_declined', 'volunteer_opportunity', 'pet_alert', 'resource_approved'];
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end('Method not allowed');

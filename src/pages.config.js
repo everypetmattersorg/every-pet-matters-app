@@ -53,13 +53,10 @@ import Alerts from './pages/Alerts';
 import Community from './pages/Community';
 import CreateEvent from './pages/CreateEvent';
 import Discounts from './pages/Discounts';
-import Donations from './pages/Donations';
 import Events from './pages/Events';
-import FinalizeAdoption from './pages/FinalizeAdoption';
 import Home from './pages/Home';
 import LostAndFound from './pages/LostAndFound';
 
-import ManageDonationCampaigns from './pages/ManageDonationCampaigns';
 import MyAdoptedPets from './pages/MyAdoptedPets';
 import MyPets from './pages/MyPets';
 import MyPetsHub from './pages/MyPetsHub';
@@ -83,7 +80,6 @@ import UserProfile from './pages/UserProfile';
 import Volunteer from './pages/Volunteer';
 import FosterNetwork from './pages/FosterNetwork';
 import SavedPets from './pages/SavedPets';
-import ShelterDiscovery from './pages/ShelterDiscovery';
 import ShelterPets from './pages/ShelterPets';
 import __Layout from './Layout.jsx';
 
@@ -95,13 +91,10 @@ export const PAGES = {
     "Community": Community,
     "CreateEvent": CreateEvent,
     "Discounts": Discounts,
-    "Donations": Donations,
     "Events": Events,
-    "FinalizeAdoption": FinalizeAdoption,
     "Home": Home,
     "LostAndFound": LostAndFound,
 
-    "ManageDonationCampaigns": ManageDonationCampaigns,
     "MyAdoptedPets": MyAdoptedPets,
     "MyPets": MyPets,
     "MyPetsHub": MyPetsHub,
@@ -125,7 +118,6 @@ export const PAGES = {
     "Volunteer": Volunteer,
     "FosterNetwork": FosterNetwork,
     "SavedPets": SavedPets,
-    "ShelterDiscovery": ShelterDiscovery,
     "ShelterPets": ShelterPets,
 }
 

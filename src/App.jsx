@@ -11,7 +11,6 @@ import Contact from './pages/Contact';
 import AdminAnalytics from './pages/AdminAnalytics';
 import AdminPetUpload from './pages/AdminPetUpload';
 import AdminUsers from './pages/AdminUsers';
-import PartnershipManagement from './pages/PartnershipManagement';
 import PetDashboard from './pages/PetDashboard';
 import ShelterDashboard from './pages/ShelterDashboard';
 import ShelterDetail from './pages/ShelterDetail';
@@ -94,7 +93,6 @@ const AuthenticatedApp = () => {
       <Route path="/AdminAnalytics" element={<LayoutWrapper currentPageName="AdminAnalytics"><AdminAnalytics /></LayoutWrapper>} />
       <Route path="/AdminPetUpload" element={<LayoutWrapper currentPageName="AdminPetUpload"><AdminPetUpload /></LayoutWrapper>} />
       <Route path="/AdminUsers" element={<LayoutWrapper currentPageName="AdminUsers"><AdminUsers /></LayoutWrapper>} />
-      <Route path="/PartnershipManagement" element={<LayoutWrapper currentPageName="PartnershipManagement"><PartnershipManagement /></LayoutWrapper>} />
       <Route path="/PetDashboard" element={<LayoutWrapper currentPageName="PetDashboard"><PetDashboard /></LayoutWrapper>} />
       <Route path="/ShelterDashboard" element={<LayoutWrapper currentPageName="ShelterDashboard"><ShelterDashboard /></LayoutWrapper>} />
       <Route path="/ShelterDetail" element={<LayoutWrapper currentPageName="ShelterDetail"><ShelterDetail /></LayoutWrapper>} />

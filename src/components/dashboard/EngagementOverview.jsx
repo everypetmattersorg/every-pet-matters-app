@@ -1,6 +1,6 @@
-import { Eye, Heart, Users, Star } from "lucide-react";
+import { Heart, Users } from "lucide-react";
 
-export default function EngagementOverview({ pets, events, volunteers, reviews }) {
+export default function EngagementOverview({ pets, events, volunteers }) {
   const metrics = [
     {
       icon: Heart,
@@ -20,19 +20,12 @@ export default function EngagementOverview({ pets, events, volunteers, reviews }
       value: volunteers.length,
       color: "purple",
     },
-    {
-      icon: Star,
-      label: "Reviews",
-      value: reviews.length,
-      color: "amber",
-    },
   ];
 
   const colorMap = {
     rose: "bg-rose-100 text-rose-700",
     blue: "bg-blue-100 text-blue-700",
     purple: "bg-purple-100 text-purple-700",
-    amber: "bg-amber-100 text-amber-700",
   };
 
   return (

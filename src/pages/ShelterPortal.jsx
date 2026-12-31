@@ -31,7 +31,6 @@ import FosterApplicationsTab from '@/components/dashboard/FosterApplicationsTab'
 import VolunteerManagementTab from '@/components/volunteer/VolunteerManagementTab';
 import TransfersTab from '@/components/dashboard/TransfersTab';
 import EditRescueProfileForm from '@/components/rescue/EditRescueProfileForm';
-import APIIntegrationSettings from '@/components/rescue/APIIntegrationSettings';
 import FocalPointPicker from '@/components/pets/FocalPointPicker';
 
 const PLATFORMS = [
@@ -353,12 +352,6 @@ export default function ShelterPortal() {
   const { data: volunteers = [] } = useQuery({
     queryKey: ['volunteers', user?.email],
     queryFn: () => base44.entities.VolunteerApplication.filter({ rescue_email: user?.email }, '-created_date', 100),
-    enabled: !!user?.email
-  });
-
-  const { data: reviews = [] } = useQuery({
-    queryKey: ['reviews', user?.email],
-    queryFn: () => base44.entities.RescueReview.filter({ rescue_email: user?.email }, '-created_date', 100),
     enabled: !!user?.email
   });
 
