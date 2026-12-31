@@ -11,8 +11,7 @@ export default function UserDirectory() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user) {
-        supabase.from('profiles').select('*').eq('user_id', data.user.id).single()
-          .then(({ data: profile }) => setUser(profile));
+        setUser(data.user);
       }
     });
   }, []);
@@ -21,10 +20,7 @@ export default function UserDirectory() {
     queryKey: ['public-users'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('share_profile', true)
-        .order('created_date', { ascending: false });
+        .rpc('member_profiles');
       if (error) throw error;
       return data ?? [];
     }
@@ -64,7 +60,7 @@ export default function UserDirectory() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {users.map((profile) => {
-              const isCurrentUser = user && profile.user_id === user.user_id;
+              const isCurrentUser = user && profile.id === user.id;
               return (
                 <Link key={profile.id} to={`/PublicProfile?userId=${profile.id}`}>
                   <div className={`bg-white rounded-xl border overflow-hidden hover:shadow-lg transition-all cursor-pointer h-full flex flex-col ${isCurrentUser ? 'border-amber-400 shadow-md' : 'border-slate-200'}`}>

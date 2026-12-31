@@ -838,6 +838,14 @@ function RecruitModal({ run, rescueEmail, onClose }) {
   );
 }
 
+// Health papers are private: open them with a link that expires
+async function openDoc(doc) {
+  const tab = window.open('', '_blank');
+  const { data, error } = await supabase.storage.from('transport-docs').createSignedUrl(doc.file_path, 300);
+  if (error) { tab?.close(); toast.error('Could not open that document'); return; }
+  if (tab) { tab.opener = null; tab.location.href = data.signedUrl; } else window.location.href = data.signedUrl;
+}
+
 function RunCard({ run, legs, animals, signups, onEdit, onDelete, onShare, onAddAnimal, onEditAnimal, onDeleteAnimal, onStatusChange, onRecruit, onRefresh, onConfirmSignup }) {
   const [expanded, setExpanded] = useState(false);
   const [confirmingSignup, setConfirmingSignup] = useState(null);
@@ -1156,15 +1164,14 @@ function RunCard({ run, legs, animals, signups, onEdit, onDelete, onShare, onAdd
                       {docs.length > 0 && (
                         <div className="mt-2 space-y-1">
                           {docs.map(doc => (
-                            <a
+                            <button
+                              type="button"
                               key={doc.id}
-                              href={supabase.storage.from('transport-docs').getPublicUrl(doc.file_path).data.publicUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              onClick={() => openDoc(doc)}
                               className="flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
                             >
                               <FileText className="w-3 h-3" /> {doc.file_name}
-                            </a>
+                            </button>
                           ))}
                         </div>
                       )}
@@ -1337,6 +1344,7 @@ export default function TransfersTab({ rescueEmail, rescueName, isAdmin = false 
       try {
         await supabase.functions.invoke('send-transport-confirmation', {
           body: {
+            signup_id: signup.id,
             volunteer_name: signup.volunteer_name,
             volunteer_email: signup.volunteer_email,
             run_name: run?.run_name || 'Transport Run',
@@ -1540,15 +1548,14 @@ export default function TransfersTab({ rescueEmail, rescueName, isAdmin = false 
                           {docs.length > 0 && (
                             <div className="space-y-1">
                               {docs.map(doc => (
-                                <a
+                                <button
+                                  type="button"
                                   key={doc.id}
-                                  href={supabase.storage.from('transport-docs').getPublicUrl(doc.file_path).data.publicUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
+                                  onClick={() => openDoc(doc)}
                                   className="flex items-center gap-1.5 text-xs text-blue-600 hover:underline"
                                 >
                                   <FileText className="w-3 h-3" /> {doc.file_name}
-                                </a>
+                                </button>
                               ))}
                             </div>
                           )}

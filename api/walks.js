@@ -12,6 +12,7 @@
 //      PUBLIC_SITE_URL (optional, for links in messages), CRON_SECRET (optional).
 
 import { Resend } from 'resend';
+import { visitorKey, underLimit, HOUR } from './_lib/guard.js';
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -657,6 +658,8 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+      // Each booking sends an email and maybe a text
+      if (body.action === 'book' && !(await underLimit(`walk:${visitorKey(req)}`, 20, HOUR, { allowOnError: true }))) throw new HttpError(429, 'Too many sign-ups from this connection. Please try again later.');
       if (body.action === 'book') return res.status(200).json(await book(req, body));
       if (body.action === 'checkin') return res.status(200).json(await checkin(body));
       if (body.action === 'cancel') return res.status(200).json(await cancel(body));

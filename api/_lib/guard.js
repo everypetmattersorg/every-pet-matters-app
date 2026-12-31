@@ -25,6 +25,16 @@ export async function isAdminOrCron(req) {
   return data?.role === 'admin';
 }
 
+// May this request sync this shelter? Scheduled jobs, admins, or the shelter's own account
+export function ownsConnection(user, conn) {
+  if (!user || !conn) return false;
+  if (conn.user_profile_id) return conn.user_profile_id === user.id;
+  return !!user.email && conn.contact_email?.toLowerCase() === user.email.toLowerCase();
+}
+export async function canSync(req, conn) {
+  return (await isAdminOrCron(req)) || ownsConnection(await getCaller(req), conn);
+}
+
 // Visitors are counted by IP address, stored only as a hash
 export function visitorKey(req) {
   const ip = req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';

@@ -51,17 +51,13 @@ export default function TransportSignup() {
 
   useEffect(() => {
     if (!runId) { setLoading(false); return; }
-    Promise.all([
-      supabase.from('transport_runs').select('*').eq('id', runId).single(),
-      supabase.from('transport_animals').select('*').eq('run_id', runId),
-      supabase.from('transport_volunteer_signups').select('*').eq('run_id', runId),
-      supabase.from('transport_legs').select('*').eq('run_id', runId).order('leg_order', { ascending: true }),
-    ]).then(([runRes, animalsRes, signupsRes, legsRes]) => {
-      setRun(runRes.data);
-      setAnimals(animalsRes.data || []);
-      setExistingSignups(signupsRes.data || []);
-      setRunLegs(legsRes.data || []);
-    }).finally(() => setLoading(false));
+    supabase.rpc('transport_signup_page', { p_run: runId }).then(({ data }) => {
+      setRun(data?.run || null);
+      setAnimals(data?.animals || []);
+      setExistingSignups(data?.signups || []);
+      setRunLegs(data?.legs || []);
+      setLoading(false);
+    });
   }, [runId]);
 
   const needs = run?.volunteer_needs || [];

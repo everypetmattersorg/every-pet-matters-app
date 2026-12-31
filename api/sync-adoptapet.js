@@ -1,3 +1,5 @@
+import { canSync } from './_lib/guard.js';
+
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -49,7 +51,8 @@ export default async function handler(req, res) {
 
   const rows = await supabaseGet('shelter_connections', { id: `eq.${connection_id}` });
   const conn = rows?.[0];
-  if (!conn) return res.status(404).json({ error: 'Connection not found' });
+  if (!(await canSync(req, conn))) return res.status(401).json({ error: 'Unauthorized' });
+    if (!conn) return res.status(404).json({ error: 'Connection not found' });
 
   const { api_key, organization_id, shelter_name } = conn;
   if (!api_key || !organization_id) return res.status(400).json({ error: 'Missing api_key or organization_id on connection' });

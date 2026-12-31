@@ -34,3 +34,6 @@ dist-ssr
 # Data exports/backups from scripts/ — not source, may contain shelter/animal data
 scripts/*.csv
 scripts/output/
+
+# Personal tool settings can hold passwords
+.claude/settings.local.json

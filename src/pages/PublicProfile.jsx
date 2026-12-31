@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { base44 } from '@/api/supabaseClient';
+import { base44, supabase } from '@/api/supabaseClient';
 import { useSearchParams, Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Button } from '@/components/ui/button';
@@ -34,20 +34,21 @@ export default function PublicProfile() {
         return;
       }
 
-      const fetchPromise = userId 
-        ? base44.entities.User.list().then(users => users.filter(u => u.id === userId))
-        : base44.entities.User.filter({ email });
+      // Only members who share their profile, without contact details
+      const fetchPromise = userId
+        ? supabase.rpc('member_profiles', { p_id: userId }).then(({ data }) => data || [])
+        : Promise.resolve([]);
 
       fetchPromise.then(async users => {
-        if (users.length === 0 || !users[0].share_profile) {
+        if (users.length === 0) {
            setNotFound(true);
          } else {
            const userProfile = users[0];
            setProfile(userProfile);
            // Fetch posts and pets in parallel
            const [userPosts, allPets] = await Promise.all([
-             base44.entities.Post.filter({ author_email: userProfile.email }, '-created_date', 50).catch(() => []),
-             base44.entities.OwnedPet.filter({ owner_email: userProfile.email }, '-created_date', 50).catch(() => []),
+             base44.entities.Post.filter({ created_by: userProfile.id }, '-created_date', 50).catch(() => []),
+             base44.entities.OwnedPet.filter({ created_by: userProfile.id }, '-created_date', 50).catch(() => []),
            ]);
            const featuredIds = userProfile.featured_pet_ids;
            const filteredPets = featuredIds && featuredIds.length > 0

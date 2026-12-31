@@ -1,7 +1,7 @@
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
 import { randomBytes } from 'crypto';
-import { getCaller, underLimit, DAY, isEmail, escapeHtml, oneLine } from './_lib/guard.js';
+import { getCaller, isAdminOrCron, underLimit, DAY, isEmail, escapeHtml, oneLine } from './_lib/guard.js';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM_EMAIL = process.env.FROM_EMAIL || 'noreply@everypetmatters.org';
@@ -24,6 +24,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'invite_email and rescue_email are required' });
   }
 
+  // Invitations go out only in the name of the signed-in organization
+  if (rescue_email.toLowerCase() !== caller.email?.toLowerCase() && !(await isAdminOrCron(req))) return res.status(403).json({ error: 'You can only invite volunteers for your own organization' });
   if (!isEmail(invite_email)) return res.status(400).json({ error: 'invite_email is not a valid address' });
   if (!(await underLimit(`email:${caller.id}`, 50, DAY, { allowOnError: true }))) return res.status(429).json({ error: 'Daily email limit reached' });
 

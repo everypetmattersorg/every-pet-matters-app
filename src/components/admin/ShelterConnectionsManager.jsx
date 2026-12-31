@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState } from 'react';
 import { supabase } from '@/api/supabaseClient';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -204,7 +205,7 @@ export default function ShelterConnectionsManager() {
       : null;
     if (!endpoint) { toast.error(`No sync endpoint for ${conn.software_platform}`); setSyncing(null); return; }
     try {
-      const res = await fetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ connection_id: conn.id }),

@@ -65,7 +65,7 @@ export default async function handler(req, res) {
     if (!response.ok) {
       const err = await response.text();
       console.error('invoke-llm error:', err);
-      return res.status(500).json({ error: err });
+      return res.status(502).json({ error: 'The AI service had a problem. Please try again.' });
     }
 
     const data = await response.json();
@@ -82,6 +82,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ result: text });
   } catch (err) {
     console.error('invoke-llm error:', err.message, err.cause ?? '');
-    return res.status(500).json({ error: err.message, cause: String(err.cause ?? '') });
+    return res.status(500).json({ error: 'The AI service had a problem. Please try again.' });
   }
 }

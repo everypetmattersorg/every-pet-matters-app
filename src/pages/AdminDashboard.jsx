@@ -1,3 +1,4 @@
+import { apiFetch } from '@/lib/apiFetch';
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/supabaseClient';
@@ -280,7 +281,7 @@ function ConnectionsTab() {
       else if (platform === 'adopt-a-pet') endpoint = '/api/sync-adoptapet';
 
       if (endpoint) {
-        const res = await fetch(endpoint, {
+        const res = await apiFetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ connection_id: conn.id }),

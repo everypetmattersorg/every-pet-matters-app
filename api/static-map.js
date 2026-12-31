@@ -28,7 +28,7 @@ export default async function handler(req, res) {
 
   const upstream = await fetch(url);
   if (!upstream.ok) {
-    console.error('Static Maps API error', upstream.status, url);
+    console.error('Static Maps API error', upstream.status);
     return res.status(upstream.status).json({ error: 'Maps API error' });
   }
 

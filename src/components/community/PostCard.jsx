@@ -29,10 +29,10 @@ export default function PostCard({ post, currentUser }) {
   }, []);
 
   useEffect(() => {
-    if (!post.author_email) return;
-    supabase.from('profiles').select('avatar_url').eq('email', post.author_email).single()
-      .then(({ data }) => { if (data?.avatar_url) setAuthorAvatar(data.avatar_url); });
-  }, [post.author_email]);
+    if (!post.created_by) return;
+    supabase.rpc('member_profiles', { p_id: post.created_by })
+      .then(({ data }) => { if (data?.[0]?.avatar_url) setAuthorAvatar(data[0].avatar_url); });
+  }, [post.created_by]);
 
   const { data: comments = [] } = useQuery({
     queryKey: ['comments', post.id],
@@ -84,7 +84,7 @@ export default function PostCard({ post, currentUser }) {
     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       {/* Header */}
       <div className="flex items-center gap-3 p-4 pb-3">
-        <Link to={`/PublicProfile?email=${encodeURIComponent(post.author_email)}`} className="flex-shrink-0">
+        <Link to={`/PublicProfile?userId=${post.created_by}`} className="flex-shrink-0">
           <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-rose-400 to-violet-400 flex items-center justify-center text-white font-bold text-sm hover:opacity-80 transition-opacity">
             {authorAvatar
               ? <img src={authorAvatar} alt={post.author_name} className="w-full h-full object-cover" />
@@ -93,7 +93,7 @@ export default function PostCard({ post, currentUser }) {
         </Link>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <Link to={`/PublicProfile?email=${encodeURIComponent(post.author_email)}`} className="font-semibold text-slate-800 text-sm hover:underline hover:text-[#b1511d] transition-colors">{post.author_name}</Link>
+            <Link to={`/PublicProfile?userId=${post.created_by}`} className="font-semibold text-slate-800 text-sm hover:underline hover:text-[#b1511d] transition-colors">{post.author_name}</Link>
             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${TYPE_COLORS[post.post_type]}`}>
               {post.post_type === 'event' ? '📅 Event' : post.post_type === 'photo' ? '📷 Photo' : '📖 Story'}
             </span>

@@ -3,7 +3,7 @@ export default async function handler(req, res) {
   if (!key) return res.status(500).json({ error: 'GOOGLE_MAPS_API_KEY not configured' });
 
   const { lat, lng } = req.query;
-  if (!lat || !lng) return res.status(400).json({ error: 'lat and lng required' });
+  if (![lat, lng].every((n) => /^-?\d{1,3}(\.\d+)?$/.test(String(n)))) return res.status(400).json({ error: 'lat and lng required' });
 
   const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&result_type=locality|administrative_area_level_1&key=${key}`;
   const upstream = await fetch(url);

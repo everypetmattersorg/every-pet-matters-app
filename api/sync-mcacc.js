@@ -1,13 +1,10 @@
 // Vercel cron fires this to run the Supabase Edge Function that does the actual scraping.
+import { isAdminOrCron } from './_lib/guard.js';
+
 export const config = { maxDuration: 300 };
 
 export default async function handler(req, res) {
-  if (process.env.CRON_SECRET) {
-    const auth = req.headers['authorization'];
-    if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-  }
+  if (!(await isAdminOrCron(req))) return res.status(401).json({ error: 'Unauthorized' });
 
   const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 

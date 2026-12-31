@@ -1,3 +1,5 @@
+import { getCaller, isAdminOrCron, ownsConnection, underLimit, HOUR } from './_lib/guard.js';
+
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -12,7 +14,7 @@ async function getActiveConnections() {
 async function triggerSync(endpoint, connectionId, baseUrl) {
   const res = await fetch(`${baseUrl}${endpoint}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.CRON_SECRET}` },
     body: JSON.stringify({ connection_id: connectionId }),
   });
   const text = await res.text();
@@ -21,24 +23,21 @@ async function triggerSync(endpoint, connectionId, baseUrl) {
   return { ok: res.ok, status: res.status, data, raw: text.slice(0, 300) };
 }
 
-async function isAllowed(req) {
-  const auth = req.headers['authorization'] || '';
-  if (auth === `Bearer ${process.env.CRON_SECRET}`) return true;
-  if (!auth.startsWith('Bearer ')) return false;
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: auth } });
-  return res.ok;
-}
-
 export default async function handler(req, res) {
-  // Vercel Cron sends CRON_SECRET; the dashboard sync buttons send the signed-in user's token
-  if (process.env.CRON_SECRET && !(await isAllowed(req))) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+  // Vercel Cron and admins sync every shelter; other signed-in users only their own
+  const all = await isAdminOrCron(req);
+  const caller = all ? null : await getCaller(req);
+  if (!all && !caller) return res.status(401).json({ error: 'Unauthorized' });
 
-  const baseUrl = `https://${req.headers.host}`;
+  // A fixed address, never the request's own: these calls carry the job secret
+  const baseUrl = process.env.VERCEL_ENV === 'production' ? 'https://everypetmatters.org' : `https://${process.env.VERCEL_URL}`;
 
   try {
-    const connections = await getActiveConnections();
+    const connections = (await getActiveConnections()).filter((c) => all || ownsConnection(caller, c));
+    if (!all) {
+      if (!connections.length) return res.status(403).json({ error: 'No shelter connection on this account' });
+      if (!(await underLimit(`sync:${caller.id}`, 10, HOUR, { allowOnError: true }))) return res.status(429).json({ error: 'Too many syncs. Please try again later.' });
+    }
     const results = [];
 
     for (const conn of connections) {
