@@ -188,9 +188,9 @@ export default function Home() {
             <div className="text-3xl md:text-4xl font-black" style={{ color: '#2B5242' }}>{stats.found}</div>
             <div className="text-xs mt-1 font-bold uppercase tracking-wider" style={{ color: '#6b7280' }}>found pets</div>
           </div>
-          <Link to={createPageUrl('Reunited')} className="rounded-2xl p-5 text-center border hover:shadow-md transition" style={{ background: '#EBF3EE', borderColor: '#a3c4b0' }}>
-            <div className="text-3xl md:text-4xl font-black" style={{ color: '#0F3D1F' }}>{stats.reunited}</div>
-            <div className="text-xs mt-1 font-bold uppercase tracking-wider" style={{ color: '#6b7280' }}>reunited</div>
+          <Link to={createPageUrl('Urgent')} className="rounded-2xl p-5 text-center border hover:shadow-md transition" style={{ background: '#FDF0E8', borderColor: '#D3713C' }}>
+            <div className="text-3xl md:text-4xl font-black" style={{ color: '#A33407' }}>{urgentPets.length}</div>
+            <div className="text-xs mt-1 font-bold uppercase tracking-wider" style={{ color: '#6b7280' }}>urgent cases</div>
           </Link>
           <Link to={createPageUrl('Adopt')} className="rounded-2xl p-5 text-center border hover:shadow-md transition" style={{ background: '#FDF0E8', borderColor: '#e8c8b0' }}>
             <div className="text-3xl md:text-4xl font-black" style={{ color: '#b1511d' }}>{stats.adoptable}</div>
